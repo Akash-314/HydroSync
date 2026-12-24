@@ -17,9 +17,9 @@ export function ContentEmptyState({
   ctaHref?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 sm:p-12 text-center max-w-2xl mx-auto">
+    <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 text-left max-w-2xl">
       {eyebrow && (
-        <span className="inline-block ds-meta font-semibold text-theme-link mb-2">
+        <span className="inline-block ds-meta font-medium text-theme-link mb-2">
           {eyebrow}
         </span>
       )}

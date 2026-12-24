@@ -37,12 +37,12 @@ export default async function ServicesPage() {
         breadcrumbs={[{ label: 'Services' }]}
       />
 
-      <section className="py-14 sm:py-16 lg:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container className="space-y-12">
           {services.length === 0 ? (
             <ContentEmptyState
               eyebrow="Services Catalog"
-              title="Services Directory Ready"
+              title="Published Services Will Appear Here"
               description="Published engineering services and consulting scopes will appear here once added by an administrator."
               ctaLabel="Discuss a Custom Requirement"
               ctaHref="/contact"
@@ -52,12 +52,12 @@ export default async function ServicesPage() {
           )}
 
           {/* Direct Consultation CTA */}
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-              <h3 className="text-lg font-bold font-heading text-theme-heading">
+              <h2 className="ds-h3">
                 Need an Engineering Consultation?
-              </h3>
-              <p className="text-sm text-theme-muted mt-1">
+              </h2>
+              <p className="ds-support mt-1">
                 Reach our team directly via email or the project enquiry form.
               </p>
             </div>

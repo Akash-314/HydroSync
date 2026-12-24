@@ -75,7 +75,7 @@ export function GalleryGrid({ items = [] }: { items: GalleryItemRow[] }) {
                   <img
                     src={item.image_url}
                     alt={item.alt_text || item.title}
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                    className="w-full h-full object-cover transition-opacity duration-150 group-hover:opacity-95"
                   />
                 </div>
               )}
@@ -83,7 +83,7 @@ export function GalleryGrid({ items = [] }: { items: GalleryItemRow[] }) {
               <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   {item.category && (
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-theme-link block">
+                    <span className="text-xs font-medium text-theme-link block">
                       {item.category}
                     </span>
                   )}
@@ -112,7 +112,7 @@ export function GalleryGrid({ items = [] }: { items: GalleryItemRow[] }) {
                 href={driveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group rounded-2xl border border-theme-border bg-theme-surface overflow-hidden flex flex-col hover:border-theme-link transition-colors"
+                className="group rounded-xl border border-theme-border bg-theme-surface overflow-hidden flex flex-col hover:border-theme-link transition-colors duration-150"
               >
                 {cardInner}
               </a>

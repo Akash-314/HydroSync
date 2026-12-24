@@ -22,10 +22,10 @@ export function EventCard({ event, onRegister }: EventCardProps) {
         {/* Date block */}
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-theme-border dark:border-brand-dark-border bg-theme-bg dark:bg-brand-dark-bg text-center">
-            <span className="text-xs font-semibold uppercase text-brand-secondary dark:text-brand-midnight-azure tracking-wider">
+            <span className="text-[11px] font-semibold uppercase text-brand-secondary dark:text-brand-midnight-link tracking-wide">
               {month}
             </span>
-            <span className="text-xl font-extrabold font-heading text-theme-heading dark:text-brand-dark-heading leading-none">
+            <span className="text-xl font-bold font-heading tabular-nums text-theme-heading dark:text-brand-dark-heading leading-none">
               {day}
             </span>
           </div>
@@ -34,15 +34,15 @@ export function EventCard({ event, onRegister }: EventCardProps) {
             <div className="flex items-center gap-2 mb-1">
               <Badge variant="neutral">{event.type}</Badge>
               {event.seatsAvailable !== undefined && event.seatsAvailable <= 15 && (
-                <Badge variant="warning">
+                <Badge variant="warning" className="tabular-nums">
                   {event.seatsAvailable} Seats Left
                 </Badge>
               )}
             </div>
-            <h3 className="text-base sm:text-lg font-bold font-heading text-theme-heading dark:text-brand-dark-heading">
+            <h3 className="ds-card-title">
               {event.title}
             </h3>
-            <div className="flex flex-wrap items-center gap-4 mt-1.5 text-xs text-theme-muted dark:text-brand-dark-muted">
+            <div className="flex flex-wrap items-center gap-4 mt-1.5 text-xs text-theme-muted dark:text-brand-dark-muted tabular-nums">
               <span className="flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 text-brand-secondary dark:text-brand-midnight-azure" />
                 {event.location} ({event.mode})

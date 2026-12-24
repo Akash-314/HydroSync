@@ -85,18 +85,18 @@ export function CourseDetailView({
               </div>
             )}
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-theme-heading tracking-tight leading-tight">
+            <h1 className="ds-h1">
               {course.title}
             </h1>
 
             {course.short_description && (
-              <p className="text-base sm:text-lg text-theme-muted leading-relaxed">
+              <p className="ds-prose text-theme-muted">
                 {course.short_description}
               </p>
             )}
 
             {course.cover_image_url && (
-              <div className="rounded-2xl overflow-hidden border border-theme-border bg-theme-surface">
+              <div className="rounded-xl overflow-hidden border border-theme-border bg-theme-surface">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={course.cover_image_url}
@@ -108,14 +108,14 @@ export function CourseDetailView({
           </div>
 
           {/* Right: Structured Program Summary Panel */}
-          <div className="lg:col-span-5 rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-5">
+          <div className="lg:col-span-5 rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-5 shadow-xs">
             {course.price_inr !== null && course.price_inr !== undefined && (
               <div className="pb-4 border-b border-theme-divider">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-theme-muted block">
+                <span className="ds-meta text-theme-muted block">
                   Program Fee
                 </span>
                 <div className="flex items-baseline gap-3 mt-1">
-                  <span className="text-3xl font-bold font-mono text-theme-heading">
+                  <span className="text-3xl font-bold font-mono tabular-nums text-theme-heading">
                     ₹{Number(course.price_inr).toLocaleString('en-IN')}
                   </span>
                   {course.discount_text && (

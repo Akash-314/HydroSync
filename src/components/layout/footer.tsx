@@ -11,8 +11,8 @@ export function Footer() {
     <footer className="w-full min-w-0 border-t border-theme-border bg-theme-surface dark:bg-theme-bg text-theme-body transition-colors">
       {/* 1. Newsletter Subscription Band */}
       <div className="border-b border-theme-divider py-12 bg-theme-bg dark:bg-theme-bg-alt">
-        <Container className="flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="max-w-xl text-center lg:text-left">
+        <Container className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div className="max-w-xl text-left">
             <span className="ds-meta font-semibold text-theme-link dark:text-brand-midnight-yellow">
               Engineering Dispatch
             </span>
@@ -37,7 +37,7 @@ export function Footer() {
           <div className="lg:col-span-5 space-y-4">
             <HydroSyncLogo />
 
-            <div className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-brand-light-bg text-brand-secondary dark:bg-brand-dark-surface dark:text-brand-dark-secondary border border-theme-border/60 dark:border-brand-dark-border/60">
+            <div className="inline-block px-2.5 py-1 rounded-sm text-xs font-medium bg-brand-light-bg text-brand-secondary dark:bg-brand-dark-surface dark:text-brand-dark-secondary border border-theme-border/60 dark:border-brand-dark-border/60">
               {siteConfig.tagline}
             </div>
 
@@ -73,10 +73,10 @@ export function Footer() {
               )}
             </div>
 
-            {/* Verified Social Media Links: Facebook, Instagram, YouTube */}
+            {/* Verified Social Media Links: Facebook, Instagram, YouTube, LinkedIn */}
             <div className="pt-3">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-theme-heading dark:text-brand-dark-heading mb-2">
-                Connect on Social Channels
+              <span className="block text-xs font-semibold text-theme-heading dark:text-brand-dark-heading mb-2">
+                Social Channels
               </span>
               <div className="flex items-center gap-2.5">
                 {/* Facebook */}
@@ -117,16 +117,29 @@ export function Footer() {
                     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                   </svg>
                 </a>
+
+                {/* LinkedIn */}
+                <a
+                  href={siteConfig.socials.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="HydroSync Innovations on LinkedIn"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface text-theme-muted dark:text-brand-dark-secondary hover:border-theme-link hover:text-theme-link transition-colors"
+                >
+                  <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                  </svg>
+                </a>
               </div>
             </div>
           </div>
 
           {/* Column 2: Quick Links (4 Cols) */}
           <div className="lg:col-span-4 space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-theme-heading dark:text-brand-dark-heading font-heading">
+            <h4 className="ds-meta font-semibold text-theme-heading">
               Quick Navigation
             </h4>
-            <ul className="grid grid-cols-2 gap-2.5 text-[13px] sm:text-sm">
+            <ul className="grid grid-cols-2 gap-2 text-[13px] sm:text-sm">
               {siteConfig.footerQuickLinks.map((link) => (
                 <li key={link.href}>
                   <Link

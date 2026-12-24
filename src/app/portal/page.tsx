@@ -24,13 +24,13 @@ export default async function PortalOverviewPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
           href="/portal/programs"
-          className="rounded-2xl border border-theme-border bg-theme-surface p-5 hover:border-theme-link transition-colors"
+          className="rounded-xl border border-theme-border bg-theme-surface p-5 card-interactive"
         >
           <div className="flex items-center justify-between text-theme-link">
             <GraduationCap className="h-5 w-5" />
-            <ArrowRight className="h-4 w-4 text-theme-muted" />
+            <ArrowRight className="h-4 w-4 text-theme-muted link-nudge-icon" />
           </div>
-          <p className="text-2xl font-bold font-heading text-theme-heading mt-3">
+          <p className="text-2xl font-bold font-heading tabular-nums text-theme-heading mt-3">
             {activePrograms.length}
           </p>
           <p className="text-xs text-theme-muted mt-0.5">Active Enrolled Programs</p>
@@ -38,13 +38,13 @@ export default async function PortalOverviewPage() {
 
         <Link
           href="/portal/live-classes"
-          className="rounded-2xl border border-theme-border bg-theme-surface p-5 hover:border-theme-link transition-colors"
+          className="rounded-xl border border-theme-border bg-theme-surface p-5 card-interactive"
         >
           <div className="flex items-center justify-between text-theme-link">
             <Video className="h-5 w-5" />
-            <ArrowRight className="h-4 w-4 text-theme-muted" />
+            <ArrowRight className="h-4 w-4 text-theme-muted link-nudge-icon" />
           </div>
-          <p className="text-2xl font-bold font-heading text-theme-heading mt-3">
+          <p className="text-2xl font-bold font-heading tabular-nums text-theme-heading mt-3">
             {upcomingSessions.length}
           </p>
           <p className="text-xs text-theme-muted mt-0.5">Upcoming Live Classes</p>
@@ -52,13 +52,13 @@ export default async function PortalOverviewPage() {
 
         <Link
           href="/portal/recorded-lectures"
-          className="rounded-2xl border border-theme-border bg-theme-surface p-5 hover:border-theme-link transition-colors"
+          className="rounded-xl border border-theme-border bg-theme-surface p-5 card-interactive"
         >
           <div className="flex items-center justify-between text-theme-link">
             <Film className="h-5 w-5" />
-            <ArrowRight className="h-4 w-4 text-theme-muted" />
+            <ArrowRight className="h-4 w-4 text-theme-muted link-nudge-icon" />
           </div>
-          <p className="text-2xl font-bold font-heading text-theme-heading mt-3">
+          <p className="text-2xl font-bold font-heading tabular-nums text-theme-heading mt-3">
             {data.recordedLectures.length}
           </p>
           <p className="text-xs text-theme-muted mt-0.5">Internship Lectures</p>
@@ -66,13 +66,13 @@ export default async function PortalOverviewPage() {
 
         <Link
           href="/portal/notifications"
-          className="rounded-2xl border border-theme-border bg-theme-surface p-5 hover:border-theme-link transition-colors"
+          className="rounded-xl border border-theme-border bg-theme-surface p-5 card-interactive"
         >
           <div className="flex items-center justify-between text-theme-link">
             <Bell className="h-5 w-5" />
-            <ArrowRight className="h-4 w-4 text-theme-muted" />
+            <ArrowRight className="h-4 w-4 text-theme-muted link-nudge-icon" />
           </div>
-          <p className="text-2xl font-bold font-heading text-theme-heading mt-3">
+          <p className="text-2xl font-bold font-heading tabular-nums text-theme-heading mt-3">
             {data.unreadNotifications}
           </p>
           <p className="text-xs text-theme-muted mt-0.5">Unread Notifications</p>

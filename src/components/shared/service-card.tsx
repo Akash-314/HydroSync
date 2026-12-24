@@ -28,7 +28,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
       <CardContent>
         {service.deliverables && service.deliverables.length > 0 && (
           <div className="pt-2 border-t border-theme-border/60 dark:border-brand-dark-border/60">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-theme-muted dark:text-brand-dark-muted block mb-2">
+            <span className="text-xs font-medium text-theme-muted dark:text-brand-dark-muted block mb-2">
               Deliverables &amp; Artifacts
             </span>
             <ul className="space-y-2 text-xs text-theme-body dark:text-brand-dark-body">
@@ -49,7 +49,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
             className="group/link inline-flex items-center gap-1.5 text-xs font-semibold text-brand-secondary hover:text-theme-link dark:text-brand-midnight-azure dark:hover:text-brand-midnight-gold transition-colors"
           >
             <span>Explore Technical Specs</span>
-            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </CardFooter>
       )}

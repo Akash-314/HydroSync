@@ -23,7 +23,7 @@ export function ServicesGrid({ services = [] }: { services: PublicServiceWithDoc
         return (
           <div
             key={svc.id}
-            className="rounded-2xl border border-theme-border bg-theme-surface p-6 flex flex-col justify-between gap-5"
+            className="rounded-xl border border-theme-border bg-theme-surface p-6 flex flex-col justify-between gap-4"
           >
             <div className="space-y-3.5">
               {svc.image_url && (

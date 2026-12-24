@@ -82,9 +82,9 @@ const config: Config = {
         },
       },
       boxShadow: {
-        xs: '0 1px 2px 0 rgb(16 46 74 / 0.04)',
-        sm: '0 2px 6px -1px rgb(16 46 74 / 0.06)',
-        md: '0 6px 16px -4px rgb(16 46 74 / 0.08)',
+        xs: '0 1px 2px 0 rgb(16 46 74 / 0.05), 0 1px 1px -1px rgb(16 46 74 / 0.03)',
+        sm: '0 4px 10px -2px rgb(16 46 74 / 0.06), 0 1px 3px -1px rgb(16 46 74 / 0.04)',
+        md: '0 10px 24px -6px rgb(16 46 74 / 0.09), 0 2px 6px -2px rgb(16 46 74 / 0.04)',
       },
       fontFamily: {
         heading: [
@@ -105,8 +105,15 @@ const config: Config = {
           'Roboto',
           'sans-serif',
         ],
+        editorial: [
+          'var(--font-instrument-serif)',
+          'Georgia',
+          'Cambria',
+          'Times New Roman',
+          'serif',
+        ],
         body: [
-          'var(--font-inter)',
+          'var(--font-jakarta)',
           'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
@@ -115,7 +122,7 @@ const config: Config = {
           'sans-serif',
         ],
         sans: [
-          'var(--font-inter)',
+          'var(--font-jakarta)',
           'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
@@ -123,7 +130,15 @@ const config: Config = {
           'Roboto',
           'sans-serif',
         ],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        mono: [
+          'var(--font-jetbrains-mono)',
+          'ui-monospace',
+          'SFMono-Regular',
+          'Menlo',
+          'Monaco',
+          'Consolas',
+          'monospace',
+        ],
       },
       maxWidth: {
         container: '1240px',

@@ -366,7 +366,7 @@ export function NotificationBell({ userId }: { userId: string }) {
         {unreadCount > 0 && (
           <span
             data-testid="notification-unread-badge"
-            className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-theme-yellow text-[#07152B] text-[10px] font-bold flex items-center justify-center leading-none shadow-sm"
+            className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-sm bg-theme-yellow text-[#07152B] text-[10px] font-bold flex items-center justify-center leading-none"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -377,7 +377,7 @@ export function NotificationBell({ userId }: { userId: string }) {
         <div
           role="dialog"
           aria-label="Notifications panel"
-          className="absolute right-0 top-11 w-[340px] sm:w-[390px] max-h-[78vh] flex flex-col rounded-2xl border border-theme-border bg-theme-surface shadow-2xl overflow-hidden z-[90]"
+          className="absolute right-0 top-11 w-[340px] sm:w-[390px] max-h-[78vh] flex flex-col rounded-xl border border-theme-border bg-theme-surface shadow-lg overflow-hidden z-[90]"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-theme-divider flex items-center justify-between gap-2 bg-theme-bg-alt/60">
@@ -387,7 +387,7 @@ export function NotificationBell({ userId }: { userId: string }) {
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-theme-link/15 text-theme-link">
+                <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-theme-link/15 text-theme-link">
                   {unreadCount} unread
                 </span>
               )}
@@ -527,7 +527,7 @@ export function NotificationBell({ userId }: { userId: string }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-[110] w-[320px] sm:w-[360px] rounded-xl border border-theme-link/40 bg-theme-surface p-4 shadow-2xl space-y-2"
+          className="fixed bottom-5 right-5 z-[110] w-[320px] sm:w-[360px] rounded-xl border border-theme-link/40 bg-theme-surface p-4 shadow-lg space-y-2"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-theme-link text-xs font-bold">

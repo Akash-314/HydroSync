@@ -34,11 +34,11 @@ export default async function AboutPage() {
         breadcrumbs={[{ label: 'About Us' }]}
       />
 
-      <section className="py-14 sm:py-16 lg:py-24">
-        <Container className="space-y-14">
+      <section className="py-12 sm:py-16 lg:py-24">
+        <Container className="space-y-12">
           {/* Verified Corporate Overview */}
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 space-y-4">
-            <span className="text-xs font-mono uppercase tracking-wider text-theme-link">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-4">
+            <span className="text-xs font-medium text-theme-link">
               Corporate Identity
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold font-heading text-theme-heading">
@@ -60,7 +60,7 @@ export default async function AboutPage() {
               {extraSections.map((sec) => (
                 <div
                   key={sec.id}
-                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-3"
+                  className="rounded-xl border border-theme-border bg-theme-surface p-6 space-y-3"
                 >
                   {sec.media_url && (
                     <img

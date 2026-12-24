@@ -62,8 +62,8 @@ export default async function PrivacyPage() {
                 <h2 className="text-xl font-bold font-heading text-theme-heading mb-2">4. Contact Privacy Grievances</h2>
                 <p>
                   For privacy-related inquiries or data deletion requests, contact our Compliance Officer at{' '}
-                  <a href="mailto:privacy@hydrosync.in" className="text-brand-secondary hover:underline">
-                    privacy@hydrosync.in
+                  <a href="mailto:hydrosyncinnovations@zohomail.in" className="text-brand-secondary hover:underline">
+                    hydrosyncinnovations@zohomail.in
                   </a>.
                 </p>
               </div>

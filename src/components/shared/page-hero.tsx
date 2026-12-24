@@ -24,27 +24,25 @@ export function PageHero({
   return (
     <div
       className={cn(
-        'border-b border-theme-border bg-theme-surface dark:bg-theme-bg-alt py-12 sm:py-16 lg:py-20 transition-colors',
+        'border-b border-theme-border bg-theme-surface dark:bg-theme-bg-alt py-14 sm:py-16 lg:py-20 transition-colors duration-150',
         className
       )}
     >
       <Container>
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <div className="mb-6">
+          <div className="mb-4 reveal-fade-up">
             <Breadcrumbs items={breadcrumbs} />
           </div>
         )}
-        <div className="max-w-3xl">
-          {eyebrow && (
-            <span className="inline-block ds-meta font-semibold text-theme-link dark:text-brand-midnight-yellow mb-3">
-              {eyebrow}
-            </span>
-          )}
+        <div className="max-w-3xl reveal-fade-up reveal-delay-1">
           <h1 className="ds-h1">{title}</h1>
           {subtitle && (
-            <p className="mt-4 ds-body text-theme-muted max-w-2xl">{subtitle}</p>
+            <p className="mt-4 ds-prose text-theme-muted">{subtitle}</p>
           )}
-          {actions && <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div>}
+          {eyebrow && !breadcrumbs?.length && (
+            <p className="mt-2 ds-meta text-theme-link">{eyebrow}</p>
+          )}
+          {actions && <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>}
         </div>
       </Container>
     </div>

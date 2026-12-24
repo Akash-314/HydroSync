@@ -25,15 +25,15 @@ export function SectionHeader({
       )}
     >
       {eyebrow && (
-        <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.16em] text-brand-secondary dark:text-brand-midnight-azure mb-3">
+        <span className="inline-block ds-meta font-semibold text-brand-secondary dark:text-brand-midnight-link mb-2.5">
           {eyebrow}
         </span>
       )}
-      <h2 className="text-3xl sm:text-4xl lg:text-[38px] font-bold font-heading text-theme-heading dark:text-brand-dark-heading leading-[1.18] tracking-tight">
+      <h2 className="ds-h2">
         {title}
       </h2>
       {subtitle && (
-        <p className="mt-4 text-base sm:text-lg text-theme-body dark:text-brand-dark-body leading-relaxed">
+        <p className="mt-3.5 ds-prose text-theme-body dark:text-brand-dark-body">
           {subtitle}
         </p>
       )}

@@ -62,8 +62,8 @@ export default async function RefundPolicyPage() {
                 <h2 className="text-xl font-bold font-heading text-theme-heading mb-2">4. Refund Processing Window</h2>
                 <p>
                   Approved refunds are processed via the original payment method within 5 to 7 business banking days. For refund assistance, email{' '}
-                  <a href="mailto:finance@hydrosync.in" className="text-brand-secondary hover:underline">
-                    finance@hydrosync.in
+                  <a href="mailto:hydrosyncinnovations@zohomail.in" className="text-brand-secondary hover:underline">
+                    hydrosyncinnovations@zohomail.in
                   </a>.
                 </p>
               </div>

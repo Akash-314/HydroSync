@@ -35,12 +35,12 @@ export default async function TeamPage() {
         breadcrumbs={[{ label: 'Team' }]}
       />
 
-      <section className="py-14 sm:py-16 lg:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container>
           {members.length === 0 ? (
             <ContentEmptyState
               eyebrow="Team Directory"
-              title="Team Profiles Updating"
+              title="Published Team Profiles Will Appear Here"
               description="Approved team profiles and biographies will appear here once published."
               ctaLabel="Contact Our Team"
               ctaHref="/contact"
@@ -65,7 +65,7 @@ export default async function TeamPage() {
                 return (
                   <div
                     key={m.id}
-                    className="rounded-2xl border border-theme-border bg-theme-surface p-6 flex flex-col justify-between gap-4"
+                    className="rounded-xl border border-theme-border bg-theme-surface p-6 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-4">
                       <div className="flex items-center gap-4">

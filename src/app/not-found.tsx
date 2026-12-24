@@ -8,16 +8,16 @@ export default function NotFound() {
   return (
     <div className="flex flex-col items-center justify-center py-24 sm:py-32">
       <Container className="text-center max-w-lg">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-light-bg text-brand-secondary dark:bg-brand-dark-surface dark:text-brand-midnight-azure mx-auto mb-6">
+        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-brand-light-bg text-brand-secondary dark:bg-brand-dark-surface dark:text-brand-midnight-link mx-auto mb-6 border border-theme-border">
           <FileQuestion className="h-8 w-8" />
         </div>
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-brand-secondary">
+        <span className="ds-meta font-mono tabular-nums text-brand-secondary dark:text-brand-midnight-link">
           Error 404
         </span>
-        <h1 className="mt-2 text-3xl font-extrabold font-heading text-theme-heading sm:text-4xl">
+        <h1 className="mt-2 ds-h1">
           Page Not Found
         </h1>
-        <p className="mt-4 text-sm text-theme-body leading-relaxed">
+        <p className="mt-4 ds-body text-theme-muted">
           The requested engineering module, course URL, or technical resource does not exist or may have been relocated.
         </p>
 

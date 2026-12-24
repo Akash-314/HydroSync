@@ -155,7 +155,7 @@ export function InternshipsDirectory({
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-mono uppercase tracking-wider text-theme-link">
+              <span className="text-xs font-medium text-theme-link">
                 Seasonal Cohorts
               </span>
               <h2 className="text-2xl font-bold font-heading text-theme-heading mt-0.5">
@@ -185,7 +185,7 @@ export function InternshipsDirectory({
                   key={c.id}
                   type="button"
                   onClick={() => setSelectedCycleId(isSelected ? 'ALL' : c.id)}
-                  className={`text-left rounded-2xl border p-5 transition-colors space-y-2 ${
+                  className={`text-left rounded-xl border p-5 transition-colors space-y-2 ${
                     isSelected
                       ? 'border-brand-primary bg-theme-link/5'
                       : 'border-theme-border bg-theme-surface hover:border-theme-link/60'
@@ -278,7 +278,7 @@ export function InternshipsDirectory({
               return (
                 <div
                   key={prog.id}
-                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-6"
+                  className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-6"
                 >
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div className={prog.cover_image_url ? 'lg:col-span-8 space-y-3' : 'lg:col-span-12 space-y-3'}>
@@ -475,9 +475,9 @@ export function InternshipsDirectory({
       )}
 
       {/* Internship Application Form */}
-      <div id="internship-application" className="rounded-2xl border border-theme-border bg-theme-surface p-8 sm:p-10 max-w-3xl mx-auto">
+      <div id="internship-application" className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 max-w-3xl">
         <div className="mb-6">
-          <span className="text-xs font-mono uppercase tracking-wider text-theme-link">
+          <span className="text-xs font-medium text-theme-link">
             Candidate Submission
           </span>
           <h2 className="text-2xl font-bold font-heading text-theme-heading mt-1">

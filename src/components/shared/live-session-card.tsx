@@ -57,10 +57,10 @@ export function LiveSessionCard({
           </div>
         ) : (
           <div className="px-6 pt-5 pb-3 border-b border-theme-divider bg-theme-bg/40 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-theme-link font-semibold">
+            <span className="text-[11px] font-mono text-theme-link font-medium">
               {typeLabel}
             </span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusBadgeClass}`}>
+            <span className={`px-2 py-0.5 rounded-sm text-[11px] font-semibold capitalize border ${statusBadgeClass}`}>
               {session.session_status || 'scheduled'}
             </span>
           </div>
@@ -69,10 +69,10 @@ export function LiveSessionCard({
         <div className="p-6 space-y-3">
           {session.thumbnail_url && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-theme-link font-semibold">
+              <span className="text-[11px] font-mono text-theme-link font-medium">
                 {typeLabel}
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusBadgeClass}`}>
+              <span className={`px-2 py-0.5 rounded-sm text-[11px] font-semibold capitalize border ${statusBadgeClass}`}>
                 {session.session_status || 'scheduled'}
               </span>
             </div>
@@ -97,11 +97,11 @@ export function LiveSessionCard({
           <div className="space-y-1.5 pt-2 text-xs text-theme-muted">
             {schedule && (
               <>
-                <p className="flex items-center gap-2">
+                <p className="flex items-center gap-2 tabular-nums">
                   <Calendar className="h-3.5 w-3.5 text-theme-link shrink-0" />
                   <span>{schedule.dateLabel}</span>
                 </p>
-                <p className="flex items-center gap-2 font-mono text-[11px]">
+                <p className="flex items-center gap-2 font-mono tabular-nums text-[11px]">
                   <Clock className="h-3.5 w-3.5 text-theme-link shrink-0" />
                   <span>
                     {schedule.timeLabel} ({schedule.zoneLabel})

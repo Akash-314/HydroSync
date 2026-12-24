@@ -98,9 +98,9 @@ function LoginFormContent() {
 
       <main className="flex-1 flex items-center justify-center p-5 sm:p-6">
         <div className="w-full max-w-md">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-7 sm:p-8 shadow-sm">
-            <div className="text-center space-y-3 mb-7">
-              <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-theme-bg border border-theme-border p-1.5 mx-auto">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-sm">
+            <div className="text-center space-y-3 mb-6">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-theme-bg border border-theme-border p-1.5 mx-auto">
                 <Image
                   src="/images/logo/hydrosync-logo-mark.png"
                   alt="HydroSync Logo Mark"
@@ -129,7 +129,7 @@ function LoginFormContent() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-theme-heading dark:text-brand-dark-heading uppercase tracking-wider mb-1.5">
+                <label className="ds-label">
                   Email Address
                 </label>
                 <div className="relative">
@@ -217,7 +217,7 @@ function LoginFormContent() {
 
       {forgotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07152B]/75">
-          <div className="w-full max-w-sm rounded-2xl border border-theme-border bg-theme-surface p-6 shadow-md">
+          <div className="w-full max-w-sm rounded-xl border border-theme-border bg-theme-surface p-6 shadow-md">
             <h3 className="text-lg font-bold font-heading text-theme-heading mb-1">
               Reset Password
             </h3>

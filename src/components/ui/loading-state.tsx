@@ -14,7 +14,7 @@ export function LoadingState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center p-10 sm:p-12 text-center rounded-2xl border border-theme-border bg-theme-surface',
+        'flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl border border-theme-border bg-theme-surface',
         className
       )}
     >

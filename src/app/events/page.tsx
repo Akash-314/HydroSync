@@ -52,7 +52,7 @@ export default async function EventsPage() {
                 <div
                   key={ev.id}
                   id={ev.slug}
-                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-5"
+                  className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-5 card-interactive"
                 >
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div className={ev.cover_image_url ? 'lg:col-span-8 space-y-3' : 'lg:col-span-12 space-y-3'}>
@@ -74,15 +74,15 @@ export default async function EventsPage() {
                         )}
                       </div>
 
-                      <h2 className="text-2xl font-bold font-heading text-theme-heading">{ev.title}</h2>
+                      <h2 className="ds-h3">{ev.title}</h2>
 
                       {ev.description && (
-                        <p className="text-sm text-theme-muted leading-relaxed whitespace-pre-line">
+                        <p className="ds-prose text-theme-muted whitespace-pre-line">
                           {ev.description}
                         </p>
                       )}
 
-                      <div className="flex flex-wrap gap-4 pt-2 text-xs text-theme-muted">
+                      <div className="flex flex-wrap gap-4 pt-2 text-xs text-theme-muted tabular-nums">
                         {ev.start_date && (
                           <span className="inline-flex items-center gap-1.5">
                             <Calendar className="h-3.5 w-3.5 text-theme-link" />

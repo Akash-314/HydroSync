@@ -24,7 +24,7 @@ export function FormField({
       {label && (
         <label
           htmlFor={htmlFor}
-          className="block text-xs font-semibold uppercase tracking-wider text-theme-heading"
+          className="block text-[13px] font-semibold text-theme-heading"
         >
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}

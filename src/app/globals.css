@@ -74,9 +74,19 @@
   }
 
   body {
-    @apply bg-theme-bg text-theme-body font-body text-[15px] sm:text-base leading-[1.6] antialiased selection:bg-brand-secondary selection:text-white dark:selection:bg-brand-midnight-french dark:selection:text-white;
+    @apply bg-theme-bg text-theme-body font-body text-[16px] sm:text-[17px] leading-[1.65] antialiased;
     max-width: 100%;
     overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #0786C7;
+    color: #FFFFFF;
+  }
+
+  .dark ::selection {
+    background-color: #FDC500;
+    color: #07152B;
   }
 
   h1,
@@ -85,64 +95,131 @@
   h4,
   h5,
   h6 {
-    @apply font-heading text-theme-heading tracking-tight;
+    @apply font-heading text-theme-heading;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
 @layer components {
-  /* Consistent Layout Rhythm */
+  /* Consistent Layout Rhythm (4-point grid: 48px mobile / 96px desktop) */
   .ds-section {
     @apply py-14 sm:py-16 lg:py-24 border-b border-theme-divider;
   }
 
-  /* Responsive Typographic Hierarchy */
+  /* Responsive Fluid Typographic Hierarchy (clamp) */
   .ds-hero-h1 {
-    @apply font-heading font-bold text-[32px] sm:text-[46px] lg:text-[60px] leading-[1.1] tracking-tight text-theme-heading break-words;
+    font-size: clamp(2.25rem, 4.4vw, 3.875rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    @apply font-heading font-bold text-theme-heading break-words;
   }
 
   .ds-h1 {
-    @apply font-heading font-bold text-[30px] sm:text-[42px] lg:text-[50px] leading-[1.12] tracking-tight text-theme-heading break-words;
+    font-size: clamp(2rem, 3.5vw, 3.125rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    @apply font-heading font-bold text-theme-heading break-words;
   }
 
   .ds-h2 {
-    @apply font-heading font-semibold text-[25px] sm:text-[32px] lg:text-[38px] leading-[1.18] tracking-tight text-theme-heading break-words;
+    font-size: clamp(1.625rem, 2.5vw, 2.375rem);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    @apply font-heading font-semibold text-theme-heading break-words;
   }
 
   .ds-h3 {
-    @apply font-heading font-semibold text-[21px] sm:text-[25px] lg:text-[28px] leading-[1.24] tracking-tight text-theme-heading break-words;
+    font-size: clamp(1.1875rem, 1.5vw, 1.5rem);
+    line-height: 1.26;
+    letter-spacing: -0.015em;
+    @apply font-heading font-semibold text-theme-heading break-words;
+  }
+
+  .ds-h4 {
+    @apply font-heading font-semibold text-[15px] sm:text-[16px] leading-[1.35] text-theme-heading;
   }
 
   .ds-card-title {
-    @apply font-heading font-semibold text-[18px] sm:text-[20px] leading-[1.3] text-theme-heading;
+    font-size: clamp(1.125rem, 1.25vw, 1.25rem);
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    @apply font-heading font-semibold text-theme-heading;
   }
 
   .ds-body {
-    @apply text-[15px] sm:text-[16px] leading-[1.65] text-theme-body;
+    @apply text-[16px] sm:text-[17px] leading-[1.65] text-theme-body;
+  }
+
+  .ds-prose {
+    @apply text-[16px] sm:text-[17px] leading-[1.68] text-theme-body max-w-[66ch];
   }
 
   .ds-support {
-    @apply text-[13px] sm:text-[14px] leading-[1.55] text-theme-muted;
+    @apply text-[14px] sm:text-[15px] leading-[1.58] text-theme-muted;
   }
 
   .ds-meta {
-    @apply font-mono text-[12px] sm:text-[13px] uppercase tracking-[0.08em] text-theme-muted;
+    @apply text-[13px] font-medium leading-[1.4] text-theme-muted;
+  }
+
+  /* Intentional Editorial Italic Accent (single key phrase / pull-quote) */
+  .font-editorial-italic {
+    font-family: var(--font-instrument-serif), Georgia, Cambria, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    font-size: 1.09em;
   }
 
   /* Unified Surface & Form Controls */
   .ds-card {
-    @apply rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-7 shadow-xs;
+    @apply rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-7 shadow-xs transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)];
+  }
+
+  .card-interactive {
+    @apply transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-theme-link/70 hover:shadow-sm dark:hover:border-brand-midnight-azure dark:hover:shadow-none;
+  }
+
+  .link-nudge {
+    @apply inline-flex items-center gap-1.5 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)];
+  }
+
+  .link-nudge svg {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .link-nudge:hover svg,
+  .group:hover .link-nudge-icon {
+    transform: translateX(3px);
+  }
+
+  /* Once-only GPU Entrance Animation */
+  .reveal-fade-up {
+    animation: hsFadeRise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .reveal-delay-1 {
+    animation-delay: 60ms;
+  }
+
+  .reveal-delay-2 {
+    animation-delay: 120ms;
   }
 
   .ds-input {
-    @apply flex h-11 w-full rounded-md border border-theme-border bg-theme-bg px-3.5 py-2 text-[15px] text-theme-heading placeholder:text-theme-muted transition-colors duration-150 focus:border-theme-link focus:outline-none focus:ring-2 focus:ring-theme-link/20 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex h-10 w-full rounded-md border border-theme-border bg-theme-bg px-3.5 py-2 text-[15px] text-theme-heading placeholder:text-theme-muted transition-[border-color,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-theme-link focus:outline-none focus:ring-2 focus:ring-theme-link/20 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .ds-textarea {
-    @apply flex min-h-[108px] w-full rounded-md border border-theme-border bg-theme-bg p-3.5 text-[15px] text-theme-heading placeholder:text-theme-muted transition-colors duration-150 focus:border-theme-link focus:outline-none focus:ring-2 focus:ring-theme-link/20 disabled:cursor-not-allowed disabled:opacity-50 resize-y;
+    @apply flex min-h-[96px] w-full rounded-md border border-theme-border bg-theme-bg p-3.5 text-[15px] text-theme-heading placeholder:text-theme-muted transition-[border-color,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-theme-link focus:outline-none focus:ring-2 focus:ring-theme-link/20 disabled:cursor-not-allowed disabled:opacity-50 resize-y;
   }
 
   .ds-select {
-    @apply flex h-11 w-full rounded-md border border-theme-border bg-theme-bg px-3.5 py-2 text-[15px] text-theme-heading transition-colors duration-150 focus:border-theme-link focus:outline-none focus:ring-2 focus:ring-theme-link/20 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex h-10 w-full rounded-md border border-theme-border bg-theme-bg px-3.5 py-2 text-[15px] text-theme-heading transition-[border-color,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-theme-link focus:outline-none focus:ring-2 focus:ring-theme-link/20 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .ds-label {
@@ -150,15 +227,55 @@
   }
 
   .ds-alert-success {
-    @apply rounded-xl border border-theme-success/30 bg-theme-success/10 text-theme-success p-4 text-sm;
+    @apply rounded-lg border border-theme-success/30 bg-theme-success/10 text-theme-success p-4 text-sm;
   }
 
   .ds-alert-warning {
-    @apply rounded-xl border border-theme-warning/30 bg-theme-warning/10 text-theme-warning p-4 text-sm;
+    @apply rounded-lg border border-theme-warning/30 bg-theme-warning/10 text-theme-warning p-4 text-sm;
   }
 
   .ds-alert-error {
-    @apply rounded-xl border border-theme-error/30 bg-theme-error/10 text-theme-error p-4 text-sm;
+    @apply rounded-lg border border-theme-error/30 bg-theme-error/10 text-theme-error p-4 text-sm;
+  }
+}
+
+@keyframes hsFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-fade-up,
+  .reveal-delay-1,
+  .reveal-delay-2 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .card-interactive:hover,
+  .link-nudge:hover svg,
+  .group:hover .link-nudge-icon {
+    transform: none !important;
   }
 }
 

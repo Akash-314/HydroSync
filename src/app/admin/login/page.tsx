@@ -103,10 +103,10 @@ function ManagementLoginForm() {
       {/* Main Login Card */}
       <main className="flex-1 flex items-center justify-center p-5 sm:p-6">
         <div className="w-full max-w-md">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-7 sm:p-8 shadow-sm">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-sm">
             {/* Logo & Header */}
-            <div className="text-center space-y-3 mb-7">
-              <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-theme-bg border border-theme-border p-1.5 mx-auto">
+            <div className="text-center space-y-3 mb-6">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-theme-bg border border-theme-border p-1.5 mx-auto">
                 <Image
                   src="/images/logo/hydrosync-logo-mark.png"
                   alt="HydroSync Logo Mark"
@@ -137,7 +137,7 @@ function ManagementLoginForm() {
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-theme-heading dark:text-theme-heading uppercase tracking-wider mb-1.5">
+                <label className="ds-label">
                   Email Address
                 </label>
                 <div className="relative">
@@ -148,14 +148,14 @@ function ManagementLoginForm() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-theme-border dark:border-theme-border bg-theme-bg dark:bg-theme-bg text-theme-heading text-sm focus:outline-none focus:ring-2 focus:ring-brand-secondary"
+                    className="ds-input pl-10"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-theme-heading dark:text-theme-heading uppercase tracking-wider">
+                  <label className="ds-label mb-0">
                     Password
                   </label>
                   <button
@@ -177,7 +177,7 @@ function ManagementLoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-theme-border dark:border-theme-border bg-theme-bg dark:bg-theme-bg text-theme-heading text-sm focus:outline-none focus:ring-2 focus:ring-brand-secondary"
+                    className="ds-input pl-10 pr-10 font-mono"
                   />
                   <button
                     type="button"
@@ -226,7 +226,7 @@ function ManagementLoginForm() {
       {/* Forgot Password Modal */}
       {forgotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07152B]/75">
-          <div className="w-full max-w-sm rounded-2xl border border-theme-border bg-theme-surface p-6 shadow-md">
+          <div className="w-full max-w-sm rounded-xl border border-theme-border bg-theme-surface p-6 shadow-md">
             <h3 className="text-lg font-bold font-heading text-theme-heading mb-1">
               Recover Portal Access
             </h3>

@@ -54,12 +54,12 @@ export default async function ForSchoolsPage() {
         breadcrumbs={[{ label: 'For Schools' }]}
       />
 
-      <section className="py-14 sm:py-16 lg:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container className="space-y-12">
           {programs.length === 0 ? (
             <ContentEmptyState
               eyebrow="School Partnerships"
-              title="School Program Catalogue Ready"
+              title="School Programs Opening Soon"
               description="Published K-12 STEM workshops and robotics lab programs will appear here once added. Contact us to request a school partnership proposal."
               ctaLabel="Submit School Enquiry"
               ctaHref="/contact"
@@ -91,12 +91,12 @@ export default async function ForSchoolsPage() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-              <h3 className="text-lg font-bold font-heading text-theme-heading">
+              <h2 className="ds-h3">
                 Request a School Collaboration
-              </h3>
-              <p className="text-sm text-theme-muted mt-1">
+              </h2>
+              <p className="ds-support mt-1">
                 Connect with our academic outreach coordinators for customized K-12 STEM workshops or lab setups.
               </p>
             </div>

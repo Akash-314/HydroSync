@@ -46,7 +46,7 @@ export default async function BlogDetailPage({
         </div>
 
         <header className="space-y-4">
-          <div className="flex flex-wrap gap-2 text-xs font-mono text-theme-muted">
+          <div className="flex flex-wrap gap-2 text-xs font-mono tabular-nums text-theme-muted">
             {post.category && <span className="text-theme-link">{post.category}</span>}
             {post.author_name && <span>· {post.author_name}</span>}
             {post.read_time_minutes && <span>· {post.read_time_minutes} min read</span>}
@@ -62,12 +62,12 @@ export default async function BlogDetailPage({
             )}
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-theme-heading leading-tight">
+          <h1 className="ds-h1">
             {post.title}
           </h1>
 
           {post.excerpt && (
-            <p className="text-base sm:text-lg text-theme-muted leading-relaxed">
+            <p className="ds-prose text-theme-muted">
               {post.excerpt}
             </p>
           )}
@@ -77,7 +77,7 @@ export default async function BlogDetailPage({
           <img
             src={post.cover_image_url}
             alt={post.title}
-            className="w-full rounded-2xl border border-theme-border object-cover max-h-[460px]"
+            className="w-full rounded-xl border border-theme-border object-cover max-h-[460px]"
           />
         )}
 

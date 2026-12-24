@@ -55,7 +55,7 @@ export default async function ProjectsPage() {
                 return (
                   <div
                     key={proj.id}
-                    className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col justify-between gap-6"
+                    className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col justify-between gap-6 card-interactive"
                   >
                     <div className="space-y-4">
                       {proj.image_url && (
@@ -79,12 +79,12 @@ export default async function ProjectsPage() {
                         )}
                       </div>
 
-                      <h2 className="text-xl sm:text-2xl font-bold font-heading text-theme-heading">
+                      <h2 className="ds-h3">
                         {proj.title}
                       </h2>
 
                       {(proj.problem_statement || proj.description) && (
-                        <p className="text-sm text-theme-muted leading-relaxed">
+                        <p className="ds-support">
                           {proj.problem_statement || proj.description}
                         </p>
                       )}

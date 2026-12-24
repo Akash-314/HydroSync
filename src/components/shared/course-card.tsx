@@ -44,17 +44,17 @@ export function CourseCard({ course, onApply }: CourseCardProps) {
         {/* Structured Spec Strip */}
         <div className="flex items-center justify-between text-xs py-2.5 px-3 rounded-lg bg-theme-bg dark:bg-brand-dark-elevated border border-theme-border/60 dark:border-brand-dark-border/60">
           <div className="flex flex-col">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-theme-muted dark:text-brand-dark-muted">Level</span>
+            <span className="text-[11px] font-medium text-theme-muted dark:text-brand-dark-muted">Level</span>
             <span className="font-semibold text-theme-heading dark:text-brand-dark-heading mt-0.5">{course.level}</span>
           </div>
           <div className="h-6 w-px bg-theme-border/80 dark:bg-brand-dark-border" />
           <div className="flex flex-col">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-theme-muted dark:text-brand-dark-muted">Mode</span>
+            <span className="text-[11px] font-medium text-theme-muted dark:text-brand-dark-muted">Mode</span>
             <span className="font-semibold text-brand-secondary dark:text-brand-midnight-azure mt-0.5">{course.mode}</span>
           </div>
           <div className="h-6 w-px bg-theme-border/80 dark:bg-brand-dark-border" />
           <div className="flex flex-col">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-theme-muted dark:text-brand-dark-muted">Hardware</span>
+            <span className="text-[11px] font-medium text-theme-muted dark:text-brand-dark-muted">Hardware</span>
             <span className="font-semibold text-brand-innovation-green mt-0.5">
               {course.hardwareKitIncluded ? 'Kit Included' : 'Lab Station'}
             </span>
@@ -72,7 +72,7 @@ export function CourseCard({ course, onApply }: CourseCardProps) {
           View Syllabus
         </Button>
         <Button
-          variant="cta"
+          variant="primary"
           size="sm"
           href={`/apply?program=${encodeURIComponent(course.title)}`}
           className="w-1/2 text-xs font-semibold"

@@ -31,14 +31,14 @@ export function AdminShell({
   if (!adminUser) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-theme-bg text-theme-body text-center">
-        <div className="max-w-md w-full bg-theme-surface dark:bg-theme-surface border border-theme-border dark:border-theme-border rounded-2xl p-8 shadow-md">
-          <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 mb-4 border border-amber-500/20">
-            <Lock className="h-7 w-7" />
+        <div className="max-w-md w-full bg-theme-surface dark:bg-theme-surface border border-theme-border dark:border-theme-border rounded-xl p-8 shadow-md">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 mb-4 border border-amber-500/20">
+            <Lock className="h-6 w-6" />
           </div>
-          <h2 className="text-2xl font-bold font-heading text-theme-heading">
+          <h1 className="ds-h3">
             Authorized Access Required
-          </h2>
-          <p className="mt-2 text-sm text-theme-muted leading-relaxed">
+          </h1>
+          <p className="mt-2 ds-support">
             You must sign in with an authorized, email-verified management account to view this portal.
           </p>
 

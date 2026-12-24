@@ -24,7 +24,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
         {project.impactMetric && (
           <div className="absolute bottom-3 left-3">
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-brand-primary text-white dark:bg-brand-midnight-french dark:text-white">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold tabular-nums bg-brand-primary text-white dark:bg-brand-midnight-french dark:text-white">
               {project.impactMetric}
             </span>
           </div>
@@ -44,7 +44,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           {project.technologies.map((tech) => (
             <span
               key={tech}
-              className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-theme-bg dark:bg-brand-dark-bg text-theme-muted dark:text-brand-dark-secondary border border-theme-border dark:border-brand-dark-border"
+              className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-mono font-medium bg-theme-bg dark:bg-brand-dark-bg text-theme-muted dark:text-brand-dark-secondary border border-theme-border dark:border-brand-dark-border"
             >
               {tech}
             </span>
@@ -56,7 +56,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <CardFooter>
           <Link
             href={project.href}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-secondary hover:text-theme-link dark:text-brand-midnight-azure dark:hover:text-brand-midnight-gold transition-colors"
+            className="link-nudge text-xs font-semibold text-brand-secondary hover:text-theme-link dark:text-brand-midnight-link dark:hover:text-brand-midnight-gold"
           >
             <span>View Case Study Architecture</span>
             <ArrowUpRight className="h-3.5 w-3.5" />

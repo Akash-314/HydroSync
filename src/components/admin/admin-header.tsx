@@ -74,8 +74,8 @@ export function AdminHeader({
       {/* Right: Search, Status, ThemeToggle, User Avatar Dropdown */}
       <div className="flex items-center gap-2 sm:gap-3.5">
         {/* Supabase Status Indicator */}
-        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
           <span>Connected</span>
         </div>
 

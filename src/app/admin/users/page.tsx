@@ -217,7 +217,7 @@ export default function AdminUsersPage() {
         <div className="rounded-xl border border-theme-border bg-theme-surface p-4">
           <div className="flex items-center justify-between text-theme-link">
             <Users className="h-4 w-4" />
-            <span className="text-[11px] font-mono uppercase text-theme-muted">Total</span>
+            <span className="text-xs font-medium text-theme-muted">Total</span>
           </div>
           <p className="text-2xl font-bold font-heading text-theme-heading mt-2">{counts.total}</p>
           <p className="text-xs text-theme-muted">Registered Users</p>
@@ -226,7 +226,7 @@ export default function AdminUsersPage() {
         <div className="rounded-xl border border-theme-border bg-theme-surface p-4">
           <div className="flex items-center justify-between text-theme-link">
             <ShieldCheck className="h-4 w-4" />
-            <span className="text-[11px] font-mono uppercase text-theme-muted">Elevated</span>
+            <span className="text-xs font-medium text-theme-muted">Elevated</span>
           </div>
           <p className="text-2xl font-bold font-heading text-theme-heading mt-2">{counts.admins}</p>
           <p className="text-xs text-theme-muted">Admins &amp; Owner</p>
@@ -235,7 +235,7 @@ export default function AdminUsersPage() {
         <div className="rounded-xl border border-theme-border bg-theme-surface p-4">
           <div className="flex items-center justify-between text-emerald-500">
             <GraduationCap className="h-4 w-4" />
-            <span className="text-[11px] font-mono uppercase text-theme-muted">Teaching</span>
+            <span className="text-xs font-medium text-theme-muted">Teaching</span>
           </div>
           <p className="text-2xl font-bold font-heading text-theme-heading mt-2">
             {counts.instructors}
@@ -246,7 +246,7 @@ export default function AdminUsersPage() {
         <div className="rounded-xl border border-theme-border bg-theme-surface p-4">
           <div className="flex items-center justify-between text-theme-muted">
             <UserCheck className="h-4 w-4" />
-            <span className="text-[11px] font-mono uppercase text-theme-muted">Default</span>
+            <span className="text-xs font-medium text-theme-muted">Default</span>
           </div>
           <p className="text-2xl font-bold font-heading text-theme-heading mt-2">{counts.learners}</p>
           <p className="text-xs text-theme-muted">Learners</p>
@@ -292,7 +292,7 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Users List */}
-      <div className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden">
+      <div className="rounded-xl border border-theme-border bg-theme-surface overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-sm text-theme-muted">Loading registered users...</div>
         ) : filteredUsers.length === 0 ? (
@@ -315,22 +315,22 @@ export default function AdminUsersPage() {
                       <p className="font-bold text-sm text-theme-heading truncate">{u.full_name}</p>
 
                       {u.permission === 'owner' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
                           <Crown className="h-3 w-3" /> Owner
                         </span>
                       )}
                       {u.permission === 'admin' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-theme-link/15 text-theme-link border border-theme-link/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-theme-link/15 text-theme-link border border-theme-link/30">
                           <ShieldCheck className="h-3 w-3" /> Admin
                         </span>
                       )}
                       {u.permission === 'internship_instructor' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                           <GraduationCap className="h-3 w-3" /> Internship Instructor
                         </span>
                       )}
                       {u.permission === 'learner' && (
-                        <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-theme-bg text-theme-muted border border-theme-border">
+                        <span className="inline-flex px-2 py-0.5 rounded-sm text-[11px] font-medium bg-theme-bg text-theme-muted border border-theme-border">
                           Learner
                         </span>
                       )}
@@ -421,7 +421,7 @@ export default function AdminUsersPage() {
       {/* Modal: Configure Internship Instructor or Assign by Email */}
       {modalMode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07152B]/75">
-          <div className="w-full max-w-lg rounded-2xl border border-theme-border bg-theme-surface p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-xl border border-theme-border bg-theme-surface p-6 shadow-md space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-theme-divider pb-3">
               <h2 className="text-lg font-bold font-heading text-theme-heading">
                 {modalMode === 'assign_by_email'

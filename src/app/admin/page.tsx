@@ -98,15 +98,15 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       {/* 1. Header Banner with Quick Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-2xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface shadow-xs">
         <div>
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-brand-secondary dark:text-brand-midnight-yellow">
+          <span className="ds-meta font-semibold text-brand-secondary dark:text-brand-midnight-yellow">
             Operations &amp; Control Center
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-theme-heading dark:text-theme-heading tracking-tight mt-1">
+          <h1 className="ds-h2 mt-1">
             HydroSync Management Portal
           </h1>
-          <p className="text-xs text-theme-muted dark:text-theme-muted mt-1 max-w-2xl">
+          <p className="ds-support mt-1 max-w-2xl">
             Live database management for programs, candidate applications, dynamic page content, and media assets.
           </p>
         </div>
@@ -143,7 +143,7 @@ export default async function AdminDashboardPage() {
       {/* 2. Key Metrics Grid */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-theme-muted font-heading">
+          <h2 className="ds-h4 text-theme-heading">
             Live Database Metrics
           </h2>
           <span className="text-xs text-theme-muted">
@@ -158,7 +158,7 @@ export default async function AdminDashboardPage() {
               <Link
                 key={card.title}
                 href={card.href}
-                className="group p-5 rounded-xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface hover:border-brand-secondary/60 dark:hover:border-brand-midnight-azure transition-all duration-200 shadow-xs flex flex-col justify-between"
+                className="group p-5 rounded-xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface card-interactive shadow-xs flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between">
                   <span className="text-xs font-semibold text-theme-muted group-hover:text-theme-heading transition-colors">
@@ -170,7 +170,7 @@ export default async function AdminDashboardPage() {
                 </div>
 
                 <div className="mt-4">
-                  <span className="text-3xl font-extrabold font-heading text-theme-heading dark:text-theme-heading tracking-tight">
+                  <span className="text-3xl font-bold font-heading tabular-nums text-theme-heading dark:text-theme-heading tracking-tight">
                     {card.count}
                   </span>
                   <span className="block text-[11px] text-theme-muted mt-0.5">

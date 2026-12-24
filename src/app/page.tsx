@@ -53,7 +53,7 @@ export default async function HomePage() {
   const partners = partnersRes.data || [];
 
   const heroTitle =
-    heroSection?.title || `${siteConfig.name} — Engineering, Training & Innovation`;
+    heroSection?.title || 'Embedded Systems Engineering, Mentored Internships & STEM Training';
   const heroSubtitle = heroSection?.subtitle || siteConfig.description;
   const heroMediaUrl = heroSection?.media_url || null;
   const primaryCtaText = heroSection?.cta_text || 'Explore Courses';
@@ -71,53 +71,49 @@ export default async function HomePage() {
   return (
     <div className="bg-theme-bg text-theme-body">
       {/* 1. HERO SECTION */}
-      <section className="border-b border-theme-border bg-theme-surface dark:bg-theme-bg-alt py-16 sm:py-20 lg:py-24">
+      <section className="border-b border-theme-border bg-theme-surface dark:bg-theme-bg-alt py-12 sm:py-16 lg:py-24">
         <Container>
           <div
             className={
               heroMediaUrl
-                ? 'grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center'
-                : 'max-w-4xl mx-auto text-center'
+                ? 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center'
+                : 'max-w-3xl'
             }
           >
-            <div className={heroMediaUrl ? 'lg:col-span-7 space-y-6' : 'space-y-6'}>
-              <span className="inline-block ds-meta font-semibold text-theme-link dark:text-brand-midnight-yellow">
-                {siteConfig.tagline}
-              </span>
-
-              <h1 className="ds-hero-h1">{heroTitle}</h1>
+            <div className={heroMediaUrl ? 'lg:col-span-7 space-y-6 reveal-fade-up' : 'space-y-6 reveal-fade-up'}>
+              <h1 className="ds-hero-h1">
+                {heroSection?.title ? (
+                  heroTitle
+                ) : (
+                  <>
+                    Embedded Systems Engineering,{' '}
+                    <span className="font-editorial-italic text-brand-primary dark:text-brand-midnight-yellow">
+                      Mentored
+                    </span>{' '}
+                    Internships &amp; STEM Training
+                  </>
+                )}
+              </h1>
 
               {heroSubtitle && (
-                <p
-                  className={
-                    heroMediaUrl
-                      ? 'ds-body text-theme-muted max-w-2xl text-base sm:text-lg'
-                      : 'ds-body text-theme-muted max-w-2xl mx-auto text-base sm:text-lg'
-                  }
-                >
+                <p className="ds-prose text-theme-muted">
                   {heroSubtitle}
                 </p>
               )}
 
               {(primaryCtaText || secondaryCtaText) && (
-                <div
-                  className={
-                    heroMediaUrl
-                      ? 'flex flex-wrap items-center gap-3 pt-2'
-                      : 'flex flex-wrap items-center justify-center gap-3 pt-2'
-                  }
-                >
+                <div className="flex flex-wrap items-center gap-3 pt-2">
                   {primaryCtaText && primaryCtaUrl && (
-                    <Link href={primaryCtaUrl}>
+                    <Link href={primaryCtaUrl} className="group">
                       <Button variant="cta" size="lg" className="gap-2">
                         <span>{primaryCtaText}</span>
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-4 w-4 link-nudge-icon transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]" />
                       </Button>
                     </Link>
                   )}
                   {secondaryCtaText && secondaryCtaUrl && (
                     <Link href={secondaryCtaUrl}>
-                      <Button variant="secondary" size="lg">
+                      <Button variant="ghost" size="lg">
                         {secondaryCtaText}
                       </Button>
                     </Link>
@@ -127,8 +123,8 @@ export default async function HomePage() {
             </div>
 
             {heroMediaUrl && (
-              <div className="lg:col-span-5">
-                <div className="rounded-2xl overflow-hidden border border-theme-border bg-theme-bg">
+              <div className="lg:col-span-5 reveal-fade-up reveal-delay-1">
+                <div className="rounded-xl overflow-hidden border border-theme-border bg-theme-bg">
                   <img
                     src={heroMediaUrl}
                     alt={heroTitle}
@@ -140,6 +136,66 @@ export default async function HomePage() {
           </div>
         </Container>
       </section>
+
+      {!hasAnyCatalogContent && (
+        <section className="ds-section border-b border-theme-divider">
+          <Container className="space-y-8">
+            <div className="max-w-2xl space-y-2">
+              <span className="ds-meta text-theme-link">Core Work Areas</span>
+              <h2 className="ds-h2">What HydroSync Builds and Teaches</h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[
+                {
+                  title: 'Hardware R&D & Prototyping',
+                  summary:
+                    'Custom PCB bring-up, ARM Cortex-M and ESP32 firmware, and field telemetry architectures.',
+                  href: '/services',
+                  linkLabel: 'View engineering services',
+                },
+                {
+                  title: 'Technical Training Cohorts',
+                  summary:
+                    'Structured instructor-led training in embedded C, RTOS, sensor interfacing, and edge deployment.',
+                  href: '/courses',
+                  linkLabel: 'Browse courses',
+                },
+                {
+                  title: 'Seasonal Engineering Internships',
+                  summary:
+                    'Summer and winter project cycles with mentored hardware builds and recorded technical modules.',
+                  href: '/internships',
+                  linkLabel: 'Explore internships',
+                },
+                {
+                  title: 'School & College STEM Labs',
+                  summary:
+                    'Continuous institutional robotics workshops, lab setup consulting, and campus technical events.',
+                  href: '/for-colleges',
+                  linkLabel: 'Institutional programs',
+                },
+              ].map((area) => (
+                <Link
+                  key={area.title}
+                  href={area.href}
+                  className="group ds-card card-interactive flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <h3 className="ds-card-title group-hover:text-theme-link transition-colors duration-150">
+                      {area.title}
+                    </h3>
+                    <p className="ds-support">{area.summary}</p>
+                  </div>
+                  <span className="link-nudge text-sm font-semibold text-theme-link">
+                    {area.linkLabel} <ArrowRight className="h-3.5 w-3.5 link-nudge-icon" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* 2. SERVICES */}
       {services.length > 0 && (
@@ -253,7 +309,7 @@ export default async function HomePage() {
                     <div className="flex items-center justify-between pt-4 border-t border-theme-divider text-[13px] text-theme-muted">
                       <span>{durationLabel || course.learning_mode || 'Program Details'}</span>
                       {course.price_inr !== null && course.price_inr !== undefined ? (
-                        <span className="font-mono font-bold text-theme-heading">
+                        <span className="font-mono tabular-nums font-bold text-theme-heading">
                           ₹{course.price_inr.toLocaleString('en-IN')}
                         </span>
                       ) : (
@@ -301,17 +357,17 @@ export default async function HomePage() {
                   )}
                   <div className="flex flex-wrap gap-2">
                     {(prog.category || prog.domain) && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-theme-link/10 text-theme-link border border-theme-link/20">
+                      <span className="px-2.5 py-0.5 rounded-sm text-xs font-mono bg-theme-link/10 text-theme-link border border-theme-link/20">
                         {prog.category || prog.domain}
                       </span>
                     )}
                     {prog.duration && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-theme-bg border border-theme-border text-theme-muted">
+                      <span className="px-2.5 py-0.5 rounded-sm text-xs font-mono bg-theme-bg border border-theme-border text-theme-muted">
                         {prog.duration}
                       </span>
                     )}
                     {prog.mode && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-theme-bg border border-theme-border text-theme-muted">
+                      <span className="px-2.5 py-0.5 rounded-sm text-xs font-mono bg-theme-bg border border-theme-border text-theme-muted">
                         {prog.mode}
                       </span>
                     )}
@@ -492,9 +548,9 @@ export default async function HomePage() {
       )}
 
       {/* 8. CLOSING CALL TO ACTION */}
-      <section className="py-16 sm:py-20 lg:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container>
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-10 lg:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-10 lg:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
             <div className="max-w-xl space-y-3">
               <div className="inline-flex items-center gap-2 ds-meta text-theme-link">
                 <CheckCircle2 className="h-4 w-4" />
@@ -505,7 +561,7 @@ export default async function HomePage() {
               <h2 className="ds-h2">
                 {hasAnyCatalogContent
                   ? 'Collaborate with HydroSync Innovations'
-                  : 'Engineering, Training & Institutional Collaboration'}
+                  : 'Discuss Prototyping, Courses, or Academic Labs'}
               </h2>
               <p className="ds-body text-theme-muted">
                 Reach out for custom R&amp;D prototyping, academic workshops, or training enquiries directly with our engineering team.
@@ -513,13 +569,13 @@ export default async function HomePage() {
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Link href="/contact">
-                <Button variant="cta" size="lg" className="gap-2">
+                <Button variant="primary" size="lg" className="gap-2">
                   <span>Get in Touch</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
               <Link href="/about">
-                <Button variant="secondary" size="lg">
+                <Button variant="ghost" size="lg">
                   About Us
                 </Button>
               </Link>

@@ -16,9 +16,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-theme-border shadow-xs overflow-hidden flex flex-col transition-colors duration-150',
+        'rounded-xl border border-theme-border shadow-xs overflow-hidden flex flex-col transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
         elevated ? 'bg-theme-elevated text-theme-body' : 'bg-theme-surface text-theme-body',
-        hoverable && 'hover:border-theme-link/60 dark:hover:border-brand-midnight-azure',
+        hoverable && 'card-interactive',
         className
       )}
       {...props}
@@ -34,7 +34,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('p-6 sm:p-7 pb-3 space-y-2', className)} {...props}>
+    <div className={cn('p-6 pb-3 space-y-2', className)} {...props}>
       {children}
     </div>
   );

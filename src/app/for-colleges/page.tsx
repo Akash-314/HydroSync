@@ -54,12 +54,12 @@ export default async function ForCollegesPage() {
         breadcrumbs={[{ label: 'For Colleges' }]}
       />
 
-      <section className="py-14 sm:py-16 lg:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container className="space-y-12">
           {programs.length === 0 ? (
             <ContentEmptyState
               eyebrow="Institutional Programs"
-              title="College Programs Directory Ready"
+              title="College Programs Opening Soon"
               description="Published college MoUs, faculty sessions, and campus workshops will appear here once added. Contact us to initiate an institutional conversation."
               ctaLabel="Submit College Enquiry"
               ctaHref="/contact"
@@ -91,12 +91,12 @@ export default async function ForCollegesPage() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-              <h3 className="text-lg font-bold font-heading text-theme-heading">
+              <h2 className="ds-h3">
                 Initiate a College Collaboration
-              </h3>
-              <p className="text-sm text-theme-muted mt-1">
+              </h2>
+              <p className="ds-support mt-1">
                 Reach out to schedule guest lectures, campus workshops, or an academic MoU review.
               </p>
             </div>

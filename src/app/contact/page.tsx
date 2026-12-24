@@ -21,11 +21,12 @@ export default async function ContactPage() {
   ]);
 
   const hero = pageMap['hero'];
-  const contactConfig = settingsMap['contact_details'] || {};
+  const contactConfig = settingsMap['contact'] || settingsMap['contact_details'] || {};
   const email = contactConfig.email || siteConfig.contact.email;
   const phone = contactConfig.phone || siteConfig.contact.phone;
   const address = contactConfig.address || siteConfig.contact.address;
-  const workingHours = contactConfig.working_hours || siteConfig.contact.workingHours;
+  const workingHours =
+    contactConfig.workingHours || contactConfig.working_hours || siteConfig.contact.workingHours;
   const mapUrl = contactConfig.google_maps_url || null;
 
   return (

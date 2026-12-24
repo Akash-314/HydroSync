@@ -27,17 +27,19 @@ export default function AdminSettingsPage() {
   const [llpNumber, setLlpNumber] = React.useState('AAL-0000');
 
   // Contact
-  const [email, setEmail] = React.useState('contact@hydrosync.in');
-  const [phone, setPhone] = React.useState('+91 98765 43210');
-  const [whatsapp, setWhatsapp] = React.useState('+91 98765 43210');
-  const [city, setCity] = React.useState('Bengaluru');
-  const [address, setAddress] = React.useState('Bengaluru, Karnataka, India');
+  const [email, setEmail] = React.useState('hydrosyncinnovations@zohomail.in');
+  const [phone, setPhone] = React.useState('+91 9151136420');
+  const [whatsapp, setWhatsapp] = React.useState('+91 9151136420');
+  const [city, setCity] = React.useState('Allahabad');
+  const [address, setAddress] = React.useState(
+    'Nature Villa Colony, Bandhawa Tahir Pur, Jhushi, Allahabad 211019, UP, India'
+  );
   const [workingHours, setWorkingHours] = React.useState('Monday - Saturday: 9:00 AM - 6:30 PM IST');
 
   // Socials
-  const [linkedin, setLinkedin] = React.useState('https://linkedin.com/company/hydrosync-innovations');
-  const [youtube, setYoutube] = React.useState('https://youtube.com/@hydrosync-innovations');
-  const [instagram, setInstagram] = React.useState('https://instagram.com/hydrosync.in');
+  const [linkedin, setLinkedin] = React.useState('https://lnkd.in/p/gcuep5nc');
+  const [youtube, setYoutube] = React.useState('https://youtube.com/@hydrosyncinnovations');
+  const [instagram, setInstagram] = React.useState('https://instagram.com/hydrosyncinnovations');
   const [facebook, setFacebook] = React.useState('https://facebook.com/hydrosyncinnovations');
 
   // Announcement

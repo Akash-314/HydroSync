@@ -34,7 +34,7 @@ export default async function ApplyPage() {
 
       <section className="py-16 md:py-24">
         <Container className="max-w-3xl">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 sm:p-10 shadow-sm">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-sm">
             <ApplyForm
               courses={coursesRes.data || []}
               internships={internshipsRes.data || []}

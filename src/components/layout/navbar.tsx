@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { HydroSyncLogo } from '@/components/layout/logo';
 import { NotificationBell } from '@/components/shared/notification-bell';
+import { siteConfig } from '@/config/site';
 import { cn } from '@/lib/utils';
 
 type DropdownKey = 'institutions' | 'resources' | 'about' | null;
@@ -255,7 +256,7 @@ export function Navbar() {
             role="menuitem"
             onClick={() => setOpenDropdown(null)}
             className={cn(
-              'flex items-start gap-3 rounded-lg p-2.5 transition-colors hover:bg-theme-bg dark:hover:bg-brand-dark-elevated-sec',
+              'flex items-start gap-3 rounded-lg p-2.5 transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-theme-bg dark:hover:bg-brand-dark-elevated-sec',
               pathname === sublink.href && 'bg-theme-bg dark:bg-brand-midnight-french/40 font-medium'
             )}
           >
@@ -433,8 +434,7 @@ export function Navbar() {
               </Link>
             </>
           )}
-          <Button href="/apply" variant="cta" size="sm" className="whitespace-nowrap">
-            <Sparkles className="h-3.5 w-3.5" />
+          <Button href="/apply" variant="primary" size="sm" className="whitespace-nowrap">
             <span>Apply Now</span>
           </Button>
         </div>
@@ -592,11 +592,22 @@ export function Navbar() {
           </div>
 
           <div className="pt-6 mt-6 border-t border-theme-divider text-xs text-theme-muted space-y-1.5">
-            <span className="font-semibold text-theme-heading block">HydroSync Innovations LLP</span>
-            <span>Bengaluru, Karnataka, India</span>
-            <a href="mailto:contact@hydrosync.in" className="block text-theme-link hover:underline">
-              contact@hydrosync.in
+            <span className="font-semibold text-theme-heading block">{siteConfig.name}</span>
+            <span>{siteConfig.contact.address}</span>
+            <a
+              href={`mailto:${siteConfig.contact.email}`}
+              className="block text-theme-link hover:underline"
+            >
+              {siteConfig.contact.email}
             </a>
+            {siteConfig.contact.phone && (
+              <a
+                href={`tel:${siteConfig.contact.phone.replace(/\s+/g, '')}`}
+                className="block text-theme-link hover:underline"
+              >
+                {siteConfig.contact.phone}
+              </a>
+            )}
           </div>
         </div>
       )}

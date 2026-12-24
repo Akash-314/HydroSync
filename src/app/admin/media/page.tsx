@@ -223,7 +223,7 @@ export default function AdminMediaPage() {
                     <img
                       src={file.url}
                       alt={file.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover transition-opacity duration-150"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = 'none';
                       }}

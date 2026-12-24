@@ -55,7 +55,7 @@ export function CoursesDirectory({
       {courses.length === 0 ? (
         <ContentEmptyState
           eyebrow="Technical Courses"
-          title="Courses Catalog Updating"
+          title="Course Cohorts Opening Soon"
           description="Course cohorts and upcoming training batches will appear here once published by our academic team. Submit an enquiry below to request upcoming schedules."
           ctaLabel="Submit Course Enquiry"
           ctaHref="#course-enquiry"
@@ -120,7 +120,7 @@ export function CoursesDirectory({
               return (
                 <div
                   key={course.id}
-                  className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden flex flex-col justify-between"
+                  className="rounded-xl border border-theme-border bg-theme-surface overflow-hidden flex flex-col justify-between"
                 >
                   <div>
                     {course.cover_image_url && (
@@ -180,7 +180,7 @@ export function CoursesDirectory({
                     <div>
                       {course.price_inr !== null && course.price_inr !== undefined && (
                         <div className="flex items-baseline gap-2">
-                          <span className="text-base font-bold font-mono text-theme-heading">
+                          <span className="text-base font-bold font-mono tabular-nums text-theme-heading">
                             ₹{Number(course.price_inr).toLocaleString('en-IN')}
                           </span>
                           {course.discount_text && (
@@ -233,9 +233,9 @@ export function CoursesDirectory({
       )}
 
       {/* Course Enquiry Form */}
-      <div id="course-enquiry" className="rounded-2xl border border-theme-border bg-theme-surface p-8 sm:p-10 max-w-3xl mx-auto">
+      <div id="course-enquiry" className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 max-w-3xl">
         <div className="mb-6">
-          <span className="text-xs font-mono uppercase tracking-wider text-theme-link">
+          <span className="text-xs font-medium text-theme-link">
             Admissions &amp; Syllabus Request
           </span>
           <h2 className="text-2xl font-bold font-heading text-theme-heading mt-1">

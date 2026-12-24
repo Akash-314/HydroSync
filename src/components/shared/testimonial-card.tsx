@@ -26,7 +26,7 @@ export function TestimonialCard({ testimonial }: TestimonialCardProps) {
 
           <div className="relative">
             <Quote className="h-6 w-6 text-brand-secondary/20 mb-2 rotate-180" />
-            <p className="text-sm text-theme-body leading-relaxed italic">
+            <p className="font-editorial-italic text-xl sm:text-[22px] text-theme-heading leading-snug">
               &ldquo;{testimonial.quote}&rdquo;
             </p>
           </div>

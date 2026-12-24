@@ -48,17 +48,17 @@ export default async function FaqPage() {
               {faqs.map((faq) => (
                 <div
                   key={faq.id}
-                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-2"
+                  className="rounded-xl border border-theme-border bg-theme-surface p-6 space-y-2"
                 >
                   {faq.category && (
-                    <span className="inline-block text-[11px] font-mono uppercase tracking-wider text-theme-link">
+                    <span className="inline-block text-xs font-medium text-theme-link">
                       {faq.category}
                     </span>
                   )}
-                  <h2 className="text-base sm:text-lg font-bold font-heading text-theme-heading">
+                  <h2 className="ds-card-title">
                     {faq.question}
                   </h2>
-                  <p className="text-sm text-theme-muted leading-relaxed whitespace-pre-line">
+                  <p className="ds-support whitespace-pre-line">
                     {faq.answer}
                   </p>
                 </div>

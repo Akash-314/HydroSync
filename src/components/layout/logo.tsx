@@ -25,7 +25,7 @@ export function HydroSyncLogo({
       )}
     >
       {/* Official HydroSync "H" Emblem (Transparent PNG) */}
-      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/5 dark:bg-brand-dark-surface/80 p-0.5 border border-theme-border/40 dark:border-brand-dark-border/60 shadow-sm transition-transform duration-200 group-hover:scale-105">
+      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white/5 dark:bg-brand-dark-surface/80 p-0.5 border border-theme-border/40 dark:border-brand-dark-border/60 shadow-xs transition-colors duration-150 group-hover:border-theme-link/60">
         <Image
           src="/images/logo/hydrosync-logo-mark.png"
           alt="HydroSync Innovations LLP Official Logo Mark"
@@ -38,15 +38,15 @@ export function HydroSyncLogo({
 
       {/* Proportional Corporate Wordmark */}
       <div className={cn('flex flex-col', isCompact && 'hidden sm:flex')}>
-        <span className="font-heading font-extrabold text-[17px] tracking-tight text-theme-heading leading-tight group-hover:text-brand-secondary transition-colors">
+        <span className="font-heading font-bold text-[17px] tracking-tight text-theme-heading leading-tight group-hover:text-brand-secondary transition-colors duration-150">
           Hydro<span className="text-brand-secondary dark:text-brand-dark-blue-accent">Sync</span>
         </span>
-        <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-theme-muted group-hover:text-theme-heading transition-colors leading-none mt-0.5">
+        <span className="text-[11px] font-medium text-theme-muted group-hover:text-theme-heading transition-colors duration-150 leading-none mt-0.5">
           Innovations LLP
         </span>
         {showTagline && (
-          <span className="text-[8px] font-medium tracking-wider text-theme-muted/80 uppercase mt-0.5">
-            Innovation for a Healthier Tomorrow
+          <span className="text-[10px] font-normal text-theme-muted/80 mt-0.5">
+            {siteConfig.motto}
           </span>
         )}
       </div>

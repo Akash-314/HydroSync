@@ -24,30 +24,30 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center gap-2 font-semibold rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-link dark:focus-visible:ring-brand-midnight-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-theme-bg disabled:opacity-50 disabled:pointer-events-none select-none';
+      'inline-flex items-center justify-center gap-2 font-semibold rounded-md transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-link dark:focus-visible:ring-brand-midnight-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-theme-bg disabled:opacity-50 disabled:pointer-events-none select-none';
 
     const variants = {
       primary:
-        'bg-brand-primary text-white hover:bg-brand-secondary dark:bg-brand-midnight-french dark:text-white dark:hover:bg-brand-midnight-azure shadow-xs',
+        'bg-brand-primary text-white border border-brand-primary hover:bg-brand-secondary hover:border-brand-secondary dark:bg-brand-midnight-french dark:text-white dark:border-brand-midnight-azure/60 dark:hover:bg-brand-midnight-azure shadow-[inset_0_1px_0_rgb(255_255_255_/_0.14),0_1px_2px_0_rgb(16_46_74_/_0.08)]',
       blue:
-        'bg-brand-primary text-white hover:bg-brand-secondary dark:bg-brand-midnight-french dark:text-white dark:hover:bg-brand-midnight-azure shadow-xs',
+        'bg-brand-primary text-white border border-brand-primary hover:bg-brand-secondary hover:border-brand-secondary dark:bg-brand-midnight-french dark:text-white dark:border-brand-midnight-azure/60 dark:hover:bg-brand-midnight-azure shadow-[inset_0_1px_0_rgb(255_255_255_/_0.14),0_1px_2px_0_rgb(16_46_74_/_0.08)]',
       cta:
-        'bg-brand-primary text-white hover:bg-brand-secondary dark:bg-brand-midnight-yellow dark:text-[#101820] dark:hover:bg-brand-midnight-gold font-bold shadow-xs',
+        'bg-brand-primary text-white border border-brand-primary hover:bg-brand-secondary hover:border-brand-secondary dark:bg-brand-midnight-yellow dark:text-[#101820] dark:border-brand-midnight-gold dark:hover:bg-brand-midnight-gold font-bold shadow-[inset_0_1px_0_rgb(255_255_255_/_0.18),0_2px_6px_-1px_rgb(16_46_74_/_0.12)]',
       secondary:
-        'bg-theme-surface text-theme-heading border border-theme-border hover:bg-theme-bg dark:bg-brand-dark-elevated dark:text-brand-dark-heading dark:border-brand-dark-border dark:hover:bg-brand-dark-elevated-sec',
+        'bg-theme-surface text-theme-heading border border-theme-border hover:bg-theme-bg hover:border-theme-link/50 dark:bg-brand-dark-elevated dark:text-brand-dark-heading dark:border-brand-dark-border dark:hover:bg-brand-dark-elevated-sec',
       outline:
-        'bg-transparent text-theme-heading border border-theme-border hover:bg-theme-bg dark:text-brand-dark-body dark:border-brand-dark-border dark:hover:bg-brand-dark-elevated',
+        'bg-transparent text-theme-heading border border-theme-border hover:bg-theme-bg hover:border-theme-link/50 dark:text-brand-dark-body dark:border-brand-dark-border dark:hover:bg-brand-dark-elevated',
       ghost:
-        'bg-transparent text-theme-heading hover:bg-theme-bg dark:text-brand-dark-heading dark:hover:bg-brand-dark-elevated',
+        'bg-transparent text-theme-heading border border-transparent hover:bg-theme-bg dark:text-brand-dark-heading dark:hover:bg-brand-dark-elevated',
       link:
-        'bg-transparent text-theme-link underline-offset-4 hover:underline p-0 h-auto font-medium',
+        'bg-transparent text-theme-link underline-offset-4 hover:underline p-0 h-auto font-medium active:scale-100',
       danger:
         'bg-transparent text-theme-error border border-theme-error/30 hover:bg-theme-error/10',
     };
 
     const sizes = {
       sm: 'h-9 px-3.5 text-[13px]',
-      md: 'h-11 px-5 text-sm',
+      md: 'h-10 px-5 text-sm',
       lg: 'h-12 px-6 text-[15px]',
       icon: 'h-10 w-10 p-0',
     };

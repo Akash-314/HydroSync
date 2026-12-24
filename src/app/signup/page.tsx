@@ -100,9 +100,9 @@ export default function SignUpPage() {
       {/* Main Form Container */}
       <main className="flex-1 flex items-center justify-center p-5 sm:p-6">
         <div className="w-full max-w-md">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-7 sm:p-8 shadow-sm space-y-6">
+          <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-sm space-y-6">
             <div className="text-center space-y-3">
-              <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-theme-bg border border-theme-border p-1.5 mx-auto">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-theme-bg border border-theme-border p-1.5 mx-auto">
                 <Image
                   src="/images/logo/hydrosync-logo-mark.png"
                   alt="HydroSync Logo Mark"

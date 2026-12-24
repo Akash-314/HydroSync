@@ -57,9 +57,9 @@ export function PortalShell({
     <section className="py-10 sm:py-12 lg:py-16">
       <Container className="space-y-8">
         {/* Portal Header */}
-        <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="rounded-xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="ds-meta font-semibold text-theme-link uppercase tracking-wider">
+            <span className="ds-meta font-semibold text-theme-link">
               Participant Learning Portal
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold font-heading text-theme-heading mt-1">
@@ -96,7 +96,7 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-brand-primary text-white border-brand-primary'
                     : 'bg-theme-surface border-theme-border text-theme-body hover:text-theme-heading hover:bg-theme-elevated'
@@ -106,7 +106,7 @@ export function PortalShell({
                 <span>{item.label}</span>
                 {item.showUnread && unreadCount > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                    className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold tabular-nums leading-none ${
                       active
                         ? 'bg-theme-yellow text-[#07152B]'
                         : 'bg-theme-yellow text-[#07152B]'
