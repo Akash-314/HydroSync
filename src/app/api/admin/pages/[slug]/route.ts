@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
 import { ALL_PAGES } from '@/lib/constants/pages';
 
 export async function GET(
@@ -19,10 +18,7 @@ export async function GET(
     return NextResponse.json({ success: false, message: 'Page not found' }, { status: 404 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, page: pageMeta, sections: [], revisions: [] });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data: sections } = await client
@@ -65,10 +61,7 @@ export async function PUT(
     return NextResponse.json({ success: false, message: 'Page not found' }, { status: 404 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();

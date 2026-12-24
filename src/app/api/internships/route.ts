@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db, isSupabaseConfigured } from '@/lib/supabase';
+import { verifyPublicUserSession } from '@/lib/supabase/auth-guard';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,7 +24,11 @@ export async function POST(req: NextRequest) {
       areaOfInterest,
       preferredProgram,
       preferredMode,
+      cycleId,
+      programId,
+      batchId,
       resumeUrl,
+      resumeStoragePath,
       additionalMessage,
       consent,
     } = body;
@@ -123,6 +128,7 @@ export async function POST(req: NextRequest) {
     };
 
     // 3. Persist to Supabase PostgreSQL if configured
+    const session = await verifyPublicUserSession().catch(() => null);
     if (isSupabaseConfigured()) {
       const dbResult = await db.internships({
         application_id: applicationId,
@@ -135,7 +141,12 @@ export async function POST(req: NextRequest) {
         area_of_interest: areaOfInterest || preferredProgram,
         preferred_program: preferredProgram,
         preferred_mode: preferredMode,
-        resume_url: resumeUrl?.trim() || null,
+        resume_url: resumeUrl?.trim() || resumeStoragePath?.trim() || null,
+        resume_storage_path: typeof resumeStoragePath === 'string' && resumeStoragePath.trim() ? resumeStoragePath.trim() : null,
+        user_id: session?.authenticated && session.user ? session.user.id : null,
+        program_id: typeof programId === 'string' && programId.trim() ? programId.trim() : null,
+        batch_id: typeof batchId === 'string' && batchId.trim() ? batchId.trim() : null,
+        cycle_id: typeof cycleId === 'string' && cycleId.trim() ? cycleId.trim() : null,
         additional_message: additionalMessage?.trim() || null,
       });
 
@@ -185,21 +196,23 @@ export async function GET() {
   try {
     const { getActiveServerClient } = await import('@/lib/supabase/server');
     const client = getActiveServerClient();
-    if (client) {
-      const { data, error } = await client
-        .from('internship_programs')
-        .select('*')
-        .eq('is_active', true);
-
-      if (!error && data && data.length > 0) {
-        return NextResponse.json({ success: true, programs: data });
-      }
+    if (!client) {
+      return NextResponse.json({ success: true, programs: [] });
     }
 
-    const { INTERNSHIP_PROGRAMS } = await import('@/data/internships');
-    return NextResponse.json({ success: true, programs: INTERNSHIP_PROGRAMS });
-  } catch (err: unknown) {
-    const { INTERNSHIP_PROGRAMS } = await import('@/data/internships');
-    return NextResponse.json({ success: true, programs: INTERNSHIP_PROGRAMS });
+    const { data, error } = await client
+      .from('internship_programs')
+      .select('*')
+      .eq('is_active', true)
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      return NextResponse.json({ success: true, programs: [] });
+    }
+
+    const published = (data || []).filter((p) => !p.status || p.status === 'published');
+    return NextResponse.json({ success: true, programs: published });
+  } catch {
+    return NextResponse.json({ success: true, programs: [] });
   }
 }

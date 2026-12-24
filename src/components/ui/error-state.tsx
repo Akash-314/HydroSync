@@ -22,19 +22,15 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl border border-red-500/20 bg-red-500/5 max-w-lg mx-auto',
+        'flex flex-col items-center justify-center p-8 sm:p-10 text-center rounded-2xl border border-theme-error/30 bg-theme-surface max-w-xl mx-auto',
         className
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400 mb-4">
-        <AlertTriangle className="h-6 w-6" />
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-theme-error/10 text-theme-error mb-4">
+        <AlertTriangle className="h-5 w-5" />
       </div>
-      <h3 className="text-lg font-bold font-heading text-theme-heading">
-        {title}
-      </h3>
-      <p className="mt-2 text-sm text-theme-body leading-relaxed max-w-sm">
-        {message}
-      </p>
+      <h3 className="ds-card-title">{title}</h3>
+      <p className="mt-2 ds-support max-w-md">{message}</p>
       {onRetry && (
         <div className="mt-6">
           <Button onClick={onRetry} size="sm" variant="secondary">
@@ -45,4 +41,3 @@ export function ErrorState({
     </div>
   );
 }
-

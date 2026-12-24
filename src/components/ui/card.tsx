@@ -16,12 +16,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-xl border border-theme-border dark:border-brand-dark-border shadow-xs overflow-hidden flex flex-col transition-all duration-200',
-        elevated
-          ? 'bg-theme-elevated dark:bg-brand-dark-elevated text-theme-body dark:text-brand-dark-body'
-          : 'bg-theme-surface dark:bg-brand-dark-surface text-theme-body dark:text-brand-dark-body',
-        hoverable &&
-          'hover:border-brand-secondary/60 dark:hover:border-brand-midnight-azure hover:-translate-y-1 hover:shadow-md',
+        'rounded-2xl border border-theme-border shadow-xs overflow-hidden flex flex-col transition-colors duration-150',
+        elevated ? 'bg-theme-elevated text-theme-body' : 'bg-theme-surface text-theme-body',
+        hoverable && 'hover:border-theme-link/60 dark:hover:border-brand-midnight-azure',
         className
       )}
       {...props}
@@ -37,7 +34,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('p-6 sm:p-7 pb-4 space-y-2', className)} {...props}>
+    <div className={cn('p-6 sm:p-7 pb-3 space-y-2', className)} {...props}>
       {children}
     </div>
   );
@@ -50,13 +47,7 @@ export function CardTitle({
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement> & { as?: React.ElementType }) {
   return (
-    <Component
-      className={cn(
-        'text-xl sm:text-2xl font-bold font-heading text-theme-heading dark:text-brand-dark-heading leading-snug tracking-tight',
-        className
-      )}
-      {...props}
-    >
+    <Component className={cn('ds-card-title', className)} {...props}>
       {children}
     </Component>
   );
@@ -68,10 +59,7 @@ export function CardDescription({
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p
-      className={cn('text-sm sm:text-[15px] text-theme-body dark:text-brand-dark-body leading-relaxed', className)}
-      {...props}
-    >
+    <p className={cn('ds-support leading-relaxed', className)} {...props}>
       {children}
     </p>
   );
@@ -97,7 +85,7 @@ export function CardFooter({
   return (
     <div
       className={cn(
-        'p-6 sm:p-7 pt-4 mt-auto flex items-center justify-between border-t border-theme-border/60 dark:border-brand-dark-border/60',
+        'p-6 sm:p-7 pt-4 mt-auto flex items-center justify-between border-t border-theme-divider',
         className
       )}
       {...props}

@@ -9,6 +9,7 @@ import {
   FileText,
   GraduationCap,
   Briefcase,
+  Users,
   Users2,
   Calendar,
   FolderGit2,
@@ -22,6 +23,15 @@ import {
   ExternalLink,
   ChevronDown,
   X,
+  Wrench,
+  Video,
+  FileSpreadsheet,
+  Building2,
+  Award,
+  MessageSquareQuote,
+  Handshake,
+  HelpCircle,
+  Compass,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AdminRole } from '@/lib/supabase/types';
@@ -56,15 +66,42 @@ const navItems: NavItem[] = [
     href: '/admin/internships',
     icon: Briefcase,
     children: [
+      { label: 'Seasonal Cycles', href: '/admin/internships/cycles' },
       { label: 'Programs Catalog', href: '/admin/internships' },
       { label: 'Candidate Pipeline', href: '/admin/internships/applications' },
+      { label: 'Recorded Lectures', href: '/admin/internships/lectures' },
       { label: 'Form Field Config', href: '/admin/internships/fields' },
     ],
+  },
+  {
+    label: 'Services',
+    href: '/admin/services',
+    icon: Wrench,
+  },
+  {
+    label: 'Live Classes',
+    href: '/admin/live-classes',
+    icon: Video,
+  },
+  {
+    label: 'Learning Resources',
+    href: '/admin/resources',
+    icon: FileSpreadsheet,
   },
   {
     label: 'Events & Workshops',
     href: '/admin/events',
     icon: Calendar,
+  },
+  {
+    label: 'Schools & Colleges',
+    href: '/admin/institutional',
+    icon: Building2,
+    children: [
+      { label: 'Combined & Events', href: '/admin/institutional' },
+      { label: 'School Programs', href: '/admin/schools' },
+      { label: 'College Programs', href: '/admin/colleges' },
+    ],
   },
   {
     label: 'Projects Showcase',
@@ -87,6 +124,37 @@ const navItems: NavItem[] = [
     icon: BookOpen,
   },
   {
+    label: 'Careers',
+    href: '/admin/careers',
+    icon: Compass,
+  },
+  {
+    label: 'Certifications',
+    href: '/admin/certifications',
+    icon: Award,
+  },
+  {
+    label: 'Testimonials',
+    href: '/admin/testimonials',
+    icon: MessageSquareQuote,
+  },
+  {
+    label: 'Partners',
+    href: '/admin/partners',
+    icon: Handshake,
+  },
+  {
+    label: 'FAQs',
+    href: '/admin/faqs',
+    icon: HelpCircle,
+  },
+  {
+    label: 'Enrollments & Instructors',
+    href: '/admin/enrollments',
+    icon: Users2,
+    roles: ['owner', 'manager'],
+  },
+  {
     label: 'Submissions Inbox',
     href: '/admin/submissions',
     icon: Inbox,
@@ -103,10 +171,16 @@ const navItems: NavItem[] = [
     roles: ['owner', 'super_admin', 'manager'],
   },
   {
+    label: 'Users',
+    href: '/admin/users',
+    icon: Users,
+    roles: ['owner', 'super_admin', 'manager'],
+  },
+  {
     label: 'Team & Roles',
     href: '/admin/team-access',
     icon: ShieldAlert,
-    roles: ['owner', 'super_admin'],
+    roles: ['owner'],
   },
 ];
 
@@ -135,7 +209,7 @@ export function AdminSidebar({
     }
   };
 
-  const isSuper = currentRole === 'owner' || currentRole === 'super_admin';
+  const isSuper = currentRole === 'owner';
 
   return (
     <>
@@ -143,21 +217,21 @@ export function AdminSidebar({
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-[#07152B]/75 lg:hidden"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-theme-border/80 bg-theme-surface dark:bg-brand-dark-bg transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-theme-border bg-theme-surface dark:bg-theme-bg-alt transition-transform duration-200 lg:static lg:translate-x-0',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Brand Top Header */}
         <div className="flex h-16 items-center justify-between px-5 border-b border-theme-border/70">
           <Link href="/admin" className="flex items-center gap-3 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-light-bg dark:bg-brand-dark-surface border border-theme-border/80 p-0.5 shadow-xs">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-light-bg dark:bg-theme-surface border border-theme-border/80 p-0.5 shadow-xs">
               <Image
                 src="/images/logo/hydrosync-logo-mark.png"
                 alt="HydroSync Logo Mark"
@@ -185,7 +259,7 @@ export function AdminSidebar({
         </div>
 
         {/* Role Pill Banner */}
-        <div className="px-5 py-2.5 bg-brand-light-bg/60 dark:bg-brand-dark-surface/50 border-b border-theme-border/50 flex items-center justify-between">
+        <div className="px-5 py-2.5 bg-brand-light-bg/60 dark:bg-theme-surface/50 border-b border-theme-border/50 flex items-center justify-between">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-theme-muted">
             Privilege Level
           </span>
@@ -224,8 +298,8 @@ export function AdminSidebar({
                     className={cn(
                       'w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors',
                       isActive
-                        ? 'bg-brand-primary/10 text-brand-primary dark:bg-brand-midnight-azure/20 dark:text-brand-midnight-azure'
-                        : 'text-theme-body hover:bg-theme-bg hover:text-theme-heading'
+                        ? 'bg-theme-link/10 text-theme-link dark:bg-brand-midnight-french/40 dark:text-theme-heading'
+                        : 'text-theme-body hover:bg-theme-bg hover:text-theme-heading dark:hover:bg-brand-dark-elevated'
                     )}
                   >
                     <div className="flex items-center gap-2.5">

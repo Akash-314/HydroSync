@@ -2,14 +2,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Calendar, PlusCircle, Edit3, Eye, CheckCircle2, Clock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { EventRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchAdminEvents(): Promise<EventRow[]> {
-  const client = getActiveServerClient();
-  if (!client) return [];
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -24,6 +23,7 @@ async function fetchAdminEvents(): Promise<EventRow[]> {
 }
 
 export default async function AdminEventsPage() {
+  await requireAdminOrRedirect('/admin/events');
   const events = await fetchAdminEvents();
 
   return (
@@ -92,37 +92,43 @@ export default async function AdminEventsPage() {
 
                     <td className="py-3.5 px-4 text-theme-muted">
                       <span className="font-semibold text-theme-heading block">
-                        {new Date(event.start_date).toLocaleDateString('en-IN', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })}
+                        {event.start_date
+                          ? new Date(event.start_date).toLocaleDateString('en-IN', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })
+                          : 'TBD'}
                       </span>
                     </td>
 
                     <td className="py-3.5 px-4 text-theme-muted">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-bg border border-theme-border">
-                        {event.mode}
-                      </span>
-                      <span className="block text-[10px] text-theme-muted mt-0.5 truncate max-w-[150px]">
-                        {event.venue}
-                      </span>
+                      {event.mode && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-bg border border-theme-border">
+                          {event.mode}
+                        </span>
+                      )}
+                      {event.venue && (
+                        <span className="block text-[10px] text-theme-muted mt-0.5 truncate max-w-[150px]">
+                          {event.venue}
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4 font-mono font-semibold text-theme-heading">
-                      {event.registered_count} / {event.max_seats} Seats
+                      {event.max_seats ? `${event.registered_count || 0} / ${event.max_seats} Seats` : '—'}
                     </td>
 
                     <td className="py-3.5 px-4">
-                      {event.is_open ? (
+                      {event.status === 'published' || event.is_open ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                           <CheckCircle2 className="h-3 w-3" />
-                          <span>Open</span>
+                          <span>Published</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 border border-amber-500/20">
                           <Clock className="h-3 w-3" />
-                          <span>Closed</span>
+                          <span>{event.status || 'Draft'}</span>
                         </span>
                       )}
                     </td>

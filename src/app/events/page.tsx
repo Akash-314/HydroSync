@@ -1,88 +1,150 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Calendar, MapPin, Video, ArrowRight, ExternalLink } from 'lucide-react';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { Calendar, Building2, Mail, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import { getPageContentMap, getOpenEvents } from '@/lib/supabase/services/catalog';
 
 export const metadata: Metadata = {
-  title: 'Technical Events & Workshops',
-  description: 'Hands-on hardware hackathons, campus buildathons, and firmware debugging workshops at HydroSync Innovations LLP.',
+  title: 'Workshops & Events',
+  description:
+    'Upcoming technical workshops, engineering seminars, and hardware bootcamps hosted by HydroSync Innovations LLP.',
 };
 
-export default function EventsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function EventsPage() {
+  const [pageMap, eventsRes] = await Promise.all([
+    getPageContentMap('events'),
+    getOpenEvents(),
+  ]);
+
+  const hero = pageMap['hero'];
+  const events = eventsRes.data || [];
+
   return (
     <div>
       <PageHero
-        eyebrow="Hands-On Gatherings"
-        title="Technical Events &amp; Workshops"
-        subtitle="Hardware buildathons, campus workshops, and technical symposia organized with partner engineering colleges and schools."
-        breadcrumbs={[{ label: 'Events' }]}
-        actions={
-          <Button href="/contact?category=College" variant="primary">
-            Request an On-Campus Workshop
-          </Button>
+        eyebrow="Workshops & Seminars"
+        title={hero?.title || 'Technical Events & Bootcamps'}
+        subtitle={
+          hero?.subtitle ||
+          'Verified upcoming workshops, masterclasses, and campus engineering events.'
         }
+        breadcrumbs={[{ label: 'Events' }]}
       />
 
-      <section className="py-16 md:py-20">
+      <section className="py-14 sm:py-16 lg:py-24">
         <Container>
-          {/* Workshop Formats Overview (Authentic Service Capabilities) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-12">
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Calendar className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1.5">
-                Campus Buildathons (24-48 Hours)
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                Intensive hardware hackathons where interdisciplinary student teams design, assemble, and demonstrate functional IoT prototypes solving actual problem statements.
-              </p>
-            </div>
+          {events.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="Events Schedule"
+              title="No Events Scheduled Right Now"
+              description="Upcoming technical workshops and institutional bootcamps will appear here once published."
+              ctaLabel="Request Campus Workshop"
+              ctaHref="/contact"
+            />
+          ) : (
+            <div className="space-y-6">
+              {events.map((ev) => (
+                <div
+                  key={ev.id}
+                  id={ev.slug}
+                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-5"
+                >
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className={ev.cover_image_url ? 'lg:col-span-8 space-y-3' : 'lg:col-span-12 space-y-3'}>
+                      <div className="flex flex-wrap gap-2">
+                        {ev.event_type && (
+                          <span className="px-2.5 py-0.5 rounded text-xs font-mono bg-theme-link/10 text-theme-link">
+                            {ev.event_type}
+                          </span>
+                        )}
+                        {ev.category && (
+                          <span className="px-2.5 py-0.5 rounded text-xs font-mono bg-theme-bg border border-theme-border text-theme-muted">
+                            {ev.category}
+                          </span>
+                        )}
+                        {ev.mode && (
+                          <span className="px-2.5 py-0.5 rounded text-xs font-mono bg-theme-bg border border-theme-border text-theme-muted">
+                            {ev.mode}
+                          </span>
+                        )}
+                      </div>
 
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Building2 className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1.5">
-                Firmware Bring-Up Clinics
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                Full-day specialized workbench sessions on oscilloscope signal integrity, hardware breakpoint debugging, and RTOS task scheduling.
-              </p>
-            </div>
+                      <h2 className="text-2xl font-bold font-heading text-theme-heading">{ev.title}</h2>
 
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Mail className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1.5">
-                Institutional Symposia &amp; FDPs
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                Faculty development programs and keynote sessions on Edge AI trends, LoRaWAN standards, and modern microcontroller curriculum design.
-              </p>
-            </div>
-          </div>
+                      {ev.description && (
+                        <p className="text-sm text-theme-muted leading-relaxed whitespace-pre-line">
+                          {ev.description}
+                        </p>
+                      )}
 
-          {/* Authentic Current Scheduling State */}
-          <div className="max-w-2xl mx-auto p-8 rounded-2xl border border-dashed border-theme-border dark:border-brand-dark-border bg-theme-surface/60 dark:bg-brand-dark-surface/60 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-light-bg dark:bg-brand-dark-elevated text-brand-secondary dark:text-brand-midnight-azure mx-auto mb-4">
-              <Calendar className="h-6 w-6" />
+                      <div className="flex flex-wrap gap-4 pt-2 text-xs text-theme-muted">
+                        {ev.start_date && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-theme-link" />
+                            {new Date(ev.start_date).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                            {ev.event_time ? ` · ${ev.event_time}` : ''}
+                          </span>
+                        )}
+                        {ev.venue && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-theme-link" />
+                            {ev.venue}
+                          </span>
+                        )}
+                        {ev.speaker_name && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Video className="h-3.5 w-3.5 text-theme-link" />
+                            Speaker: {ev.speaker_name}
+                            {ev.speaker_title ? ` (${ev.speaker_title})` : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {ev.cover_image_url && (
+                      <div className="lg:col-span-4">
+                        <img
+                          src={ev.cover_image_url}
+                          alt={ev.title}
+                          className="w-full rounded-xl border border-theme-border aspect-video object-cover"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {ev.is_open && (
+                    <div className="pt-4 border-t border-theme-border flex flex-wrap items-center justify-between gap-4">
+                      <div className="text-xs text-theme-muted font-mono">
+                        {ev.max_seats ? `Capacity: ${ev.max_seats} Seats` : 'Registration Open'}
+                      </div>
+                      {ev.registration_link ? (
+                        <a href={ev.registration_link} target="_blank" rel="noopener noreferrer">
+                          <Button size="sm" className="gap-1.5">
+                            Register Now <ExternalLink className="h-3.5 w-3.5" />
+                          </Button>
+                        </a>
+                      ) : (
+                        <Link href="/apply">
+                          <Button size="sm" className="gap-1.5">
+                            Register for Event <ArrowRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
-            <h3 className="text-lg font-bold font-heading text-theme-heading dark:text-brand-dark-heading">
-              Upcoming Event Schedule
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-theme-body dark:text-brand-dark-body leading-relaxed max-w-lg mx-auto">
-              Our upcoming calendar of public hackathons and university clinics is currently being finalized with academic partner institutions. Verified venue logistics and registration dates are published as institutional MoUs are signed.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button href="/contact?category=College" size="sm" variant="secondary">
-                <span>Partner for a Campus Event</span>
-                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
+          )}
         </Container>
       </section>
     </div>

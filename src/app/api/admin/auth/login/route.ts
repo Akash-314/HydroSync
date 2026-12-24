@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminServerClient } from '@/lib/supabase/server-auth';
-import { getSupabaseAdminClient } from '@/lib/supabase/server';
-import { logAdminActivity } from '@/lib/supabase/auth-guard';
+import { getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import { isAuthorizedAdminEmail, normalizeEmail } from '@/lib/supabase/admin-allowlist';
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,82 +14,129 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cleanEmail = normalizeEmail(String(email));
+    const isOwner = isAuthorizedAdminEmail(cleanEmail);
+
     const supabase = await createAdminServerClient();
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
+      email: cleanEmail,
+      password: String(password),
     });
 
     if (authError || !authData.user) {
+      const rawMsg = authError?.message || 'Invalid credentials.';
+      const isUnconfirmed =
+        rawMsg.toLowerCase().includes('email not confirmed') ||
+        (authError as { code?: string } | null)?.code === 'email_not_confirmed';
+
+      if (isUnconfirmed) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'email_confirmation_pending_in_supabase',
+            message:
+              'Account is blocked by Supabase Confirm Email setting. Run migration 20261224000000 and turn off Confirm Email in Supabase Auth Providers.',
+          },
+          { status: 403 }
+        );
+      }
+
       return NextResponse.json(
-        { success: false, message: authError?.message || 'Invalid credentials.' },
+        {
+          success: false,
+          code: 'invalid_credentials',
+          message: 'Invalid email or password. Check your password or use Forgot Password to recover access.',
+        },
         { status: 401 }
       );
     }
 
-    // Verify user is in admin_users and active
-    const cleanEmail = email.trim().toLowerCase();
-    const privilegedClient = getSupabaseAdminClient() || supabase;
-    let { data: adminUser } = await privilegedClient
+    // Verify Owner allowlist OR explicitly invited active Manager membership
+    const dbClient = await getAdminDbClient();
+    const verifiedEmail = normalizeEmail(authData.user.email);
+    const { data: existingAdmin } = await dbClient
       .from('admin_users')
       .select('*')
-      .or(`id.eq.${authData.user.id},email.eq.${cleanEmail}`)
-      .eq('is_active', true)
+      .or(`id.eq.${authData.user.id},auth_user_id.eq.${authData.user.id},email.eq.${verifiedEmail}`)
       .maybeSingle();
 
-    // Special auto-bootstrap for owner akvines944@gmail.com
-    if (!adminUser && cleanEmail === 'akvines944@gmail.com') {
-      const { data: newOwner } = await privilegedClient
-        .from('admin_users')
-        .upsert(
-          {
-            id: authData.user.id,
-            email: cleanEmail,
-            full_name: 'Akash V (Owner)',
-            role: 'owner',
-            is_active: true,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'email' }
-        )
-        .select()
-        .single();
-      adminUser = newOwner;
-    }
+    const isInvitedManager = Boolean(
+      existingAdmin &&
+      existingAdmin.is_active &&
+      (existingAdmin.role === 'owner' || existingAdmin.role === 'manager')
+    );
 
-    if (!adminUser) {
-      // Sign out immediately if not authorized as admin
+    if (!isOwner && !isInvitedManager) {
       await supabase.auth.signOut();
       return NextResponse.json(
         {
           success: false,
-          message: 'Access denied. This account does not possess administrator privileges.',
+          code: 'access_denied',
+          message: 'Access denied. This account is not authorized to access the management portal.',
         },
         { status: 403 }
       );
     }
 
-    // Ensure auth_user_id is synced
-    if (adminUser.id !== authData.user.id) {
-      await privilegedClient
-        .from('admin_users')
-        .update({ id: authData.user.id, updated_at: new Date().toISOString() })
-        .eq('email', cleanEmail);
-    } else {
-      // Update last activity timestamp
-      await privilegedClient
-        .from('admin_users')
-        .update({ updated_at: new Date().toISOString() })
-        .eq('id', authData.user.id);
+    if (existingAdmin && !existingAdmin.is_active && !isOwner) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'account_disabled',
+          message: 'Access denied. This management account has been deactivated.',
+        },
+        { status: 403 }
+      );
     }
 
-    // Record audit log
+    const displayName =
+      existingAdmin?.full_name ||
+      (typeof authData.user.user_metadata?.full_name === 'string' &&
+      authData.user.user_metadata.full_name.trim().length >= 2
+        ? authData.user.user_metadata.full_name.trim()
+        : 'HydroSync Owner');
+
+    let syncedAdmin = existingAdmin;
+    if (isOwner) {
+      const { data } = await dbClient
+        .from('admin_users')
+        .upsert(
+          {
+            id: authData.user.id,
+            auth_user_id: authData.user.id,
+            email: verifiedEmail,
+            full_name: displayName,
+            role: 'owner',
+            is_active: true,
+            last_sign_in_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'email' }
+        )
+        .select()
+        .maybeSingle();
+      syncedAdmin = data || existingAdmin;
+    } else if (existingAdmin) {
+      const { data } = await dbClient
+        .from('admin_users')
+        .update({
+          auth_user_id: authData.user.id,
+          last_sign_in_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingAdmin.id)
+        .select()
+        .maybeSingle();
+      syncedAdmin = data || existingAdmin;
+    }
+
     await logAdminActivity({
       adminId: authData.user.id,
-      adminEmail: authData.user.email || email,
+      adminEmail: verifiedEmail,
       action: 'login',
       entityType: 'auth',
-      details: { role: adminUser.role },
+      details: { role: isOwner ? 'owner' : 'manager' },
     });
 
     return NextResponse.json({
@@ -98,8 +145,8 @@ export async function POST(req: NextRequest) {
       user: {
         id: authData.user.id,
         email: authData.user.email,
-        fullName: adminUser.full_name,
-        role: adminUser.role,
+        fullName: syncedAdmin?.full_name || displayName,
+        role: isOwner ? 'owner' : 'manager',
       },
       redirect: '/admin',
     });
@@ -108,4 +155,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

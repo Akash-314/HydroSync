@@ -37,7 +37,7 @@ export function TeamMemberCard({ member }: TeamMemberCardProps) {
               href={member.linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1.5 rounded-md text-theme-muted dark:text-brand-dark-muted hover:text-brand-primary dark:hover:text-brand-midnight-yellow transition-colors"
+              className="p-1.5 rounded-md text-theme-muted dark:text-brand-dark-muted hover:text-theme-link dark:hover:text-brand-midnight-yellow transition-colors"
               aria-label={`${member.name}'s LinkedIn profile`}
             >
               <Linkedin className="h-4 w-4" />

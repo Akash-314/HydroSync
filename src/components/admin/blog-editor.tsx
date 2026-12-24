@@ -2,10 +2,18 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Trash2, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
-import Link from 'next/link';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { BlogPostRow } from '@/lib/supabase/types';
+import {
+  EditorTopBar,
+  StatusAlert,
+  CollapsibleGroup,
+  FieldLabel,
+  StringListInput,
+  MediaUploadField,
+} from '@/components/admin/cms-ui';
+import { toSlug } from '@/lib/cms/validators';
+import type { ContentStatus, BlogPostRow } from '@/lib/supabase/types';
 
 export function BlogEditor({
   initialPost,
@@ -16,63 +24,74 @@ export function BlogEditor({
 }) {
   const router = useRouter();
   const [loading, setLoading] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [message, setMessage] = React.useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+  const initialStatus: ContentStatus =
+    initialPost?.status || (initialPost?.is_published ? 'published' : 'draft');
+
+  // Essential identity
   const [title, setTitle] = React.useState(initialPost?.title || '');
   const [slug, setSlug] = React.useState(initialPost?.slug || '');
+  const [slugEdited, setSlugEdited] = React.useState(Boolean(initialPost?.slug));
+  const [status, setStatus] = React.useState<ContentStatus>(initialStatus);
+
+  // Content (required when publishing)
   const [excerpt, setExcerpt] = React.useState(initialPost?.excerpt || '');
   const [content, setContent] = React.useState(initialPost?.content || '');
   const [coverImageUrl, setCoverImageUrl] = React.useState(initialPost?.cover_image_url || '');
-  const [authorName, setAuthorName] = React.useState(initialPost?.author_name || 'HydroSync Engineering Team');
-  const [category, setCategory] = React.useState(initialPost?.category || 'Embedded Systems');
-  const [readTimeMinutes, setReadTimeMinutes] = React.useState(initialPost?.read_time_minutes || 5);
-  const [isPublished, setIsPublished] = React.useState(initialPost?.is_published ?? true);
 
-  // Tags
-  const [tags, setTags] = React.useState<string[]>(
-    initialPost?.tags || ['Firmware', 'IoT', 'Hardware']
+  // Optional Metadata
+  const [authorName, setAuthorName] = React.useState(initialPost?.author_name || '');
+  const [category, setCategory] = React.useState(initialPost?.category || '');
+  const [readTimeMinutes, setReadTimeMinutes] = React.useState(
+    initialPost?.read_time_minutes !== null && initialPost?.read_time_minutes !== undefined
+      ? String(initialPost.read_time_minutes)
+      : ''
   );
-  const [newTag, setNewTag] = React.useState('');
+  const [tags, setTags] = React.useState<string[]>(
+    Array.isArray(initialPost?.tags) ? initialPost.tags : []
+  );
+  const [seoTitle, setSeoTitle] = React.useState(initialPost?.seo_title || '');
+  const [seoDescription, setSeoDescription] = React.useState(initialPost?.seo_description || '');
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (isNew) {
-      setSlug(
-        val
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)+/g, '')
-      );
+    if (isNew && !slugEdited) {
+      setSlug(toSlug(val));
     }
   };
 
-  const addTag = () => {
-    if (newTag.trim() && !tags.includes(newTag.trim())) {
-      setTags([...tags, newTag.trim()]);
-      setNewTag('');
-    }
-  };
-
-  const removeTag = (tag: string) => {
-    setTags(tags.filter((t) => t !== tag));
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persistPost = async (targetStatus: ContentStatus) => {
     setLoading(true);
     setMessage(null);
 
+    if (!title.trim()) {
+      setMessage({ text: 'Article title is required.', type: 'error' });
+      setLoading(false);
+      return;
+    }
+
+    if (targetStatus === 'published' && !content.trim()) {
+      setMessage({ text: 'Published articles must have article content.', type: 'error' });
+      setLoading(false);
+      return;
+    }
+
     const payload = {
-      title,
-      slug,
-      excerpt,
-      content,
-      cover_image_url: coverImageUrl || null,
-      author_name: authorName,
-      category,
+      title: title.trim(),
+      slug: (slug.trim() || toSlug(title)).toLowerCase(),
+      excerpt: excerpt.trim() || null,
+      content: content.trim() || null,
+      cover_image_url: coverImageUrl.trim() || null,
+      author_name: authorName.trim() || null,
+      category: category.trim() || null,
+      read_time_minutes: readTimeMinutes.trim() !== '' ? Number(readTimeMinutes) : null,
       tags,
-      read_time_minutes: Number(readTimeMinutes),
-      is_published: isPublished,
+      seo_title: seoTitle.trim() || null,
+      seo_description: seoDescription.trim() || null,
+      status: targetStatus,
+      is_published: targetStatus === 'published',
     };
 
     try {
@@ -87,14 +106,20 @@ export function BlogEditor({
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        let errorMsg = data.message || 'Failed to save article';
-        if (res.status === 401 || res.status === 403 || errorMsg.toLowerCase().includes('session') || errorMsg.toLowerCase().includes('auth')) {
-          errorMsg = 'Administrator authentication required or session expired. Please sign in to save changes.';
-        }
-        throw new Error(errorMsg);
+        throw new Error(data.message || 'Failed to save article');
       }
 
-      setMessage({ text: isNew ? 'Article created!' : 'Article updated!', type: 'success' });
+      setStatus(targetStatus);
+      setMessage({
+        text:
+          targetStatus === 'published'
+            ? 'Article published to /blog.'
+            : targetStatus === 'archived'
+              ? 'Article archived.'
+              : 'Draft saved.',
+        type: 'success',
+      });
+
       if (isNew && data.post?.id) {
         router.push(`/admin/blog/${data.post.id}`);
       } else {
@@ -108,262 +133,218 @@ export function BlogEditor({
   };
 
   const handleDelete = async () => {
-    if (!initialPost?.id) return;
-    if (!confirm('Are you sure you want to delete this blog post?')) return;
-
+    if (!initialPost?.id || !confirm('Are you sure you want to delete this article permanently?')) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/blog/${initialPost.id}`, { method: 'DELETE' });
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to delete post');
-      }
+      if (!data.success) throw new Error(data.message);
       router.push('/admin/blog');
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Delete failed');
+      setMessage({ text: err instanceof Error ? err.message : 'Delete error', type: 'error' });
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme-border">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/blog">
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0 rounded-lg">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-secondary">
-              {isNew ? 'New Technical Article' : 'Edit Article'}
-            </span>
-            <h1 className="text-2xl font-bold font-heading text-theme-heading tracking-tight mt-0.5">
-              {isNew ? 'Create Engineering Article' : title}
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!isNew && (
-            <Button variant="outline" onClick={handleDelete} disabled={loading} className="gap-2 text-xs text-red-500 hover:text-red-600 hover:border-red-500/30">
+    <div className="space-y-6 pb-16">
+      <EditorTopBar
+        backHref="/admin/blog"
+        backLabel="Back to Blog"
+        title={isNew ? 'Write Article' : initialPost?.title || 'Edit Article'}
+        subtitle="Save a Draft with just a Title. Article body is only required when publishing."
+        status={status}
+        loading={loading}
+        previewOpen={previewOpen}
+        onTogglePreview={() => setPreviewOpen(!previewOpen)}
+        onSaveDraft={() => persistPost('draft')}
+        onPublish={() => persistPost('published')}
+        onArchive={isNew ? undefined : () => persistPost('archived')}
+        extraActions={
+          !isNew && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDelete}
+              disabled={loading}
+              className="gap-1.5 text-red-500 hover:bg-red-500/10 hover:text-red-600 border-red-500/20"
+            >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete</span>
+              Delete
             </Button>
-          )}
-          <Button onClick={handleSave} disabled={loading} className="gap-2 text-xs">
-            <Save className="h-3.5 w-3.5" />
-            <span>{loading ? 'Saving...' : 'Save & Publish'}</span>
-          </Button>
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {message && (
-        <div
-          className={`p-3 rounded-xl border flex items-center gap-2 text-xs ${
-            message.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-              : 'bg-red-500/10 border-red-500/20 text-red-400'
-          }`}
-        >
-          {message.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-          <span>{message.text}</span>
+      <StatusAlert message={message} />
+
+      {previewOpen && (
+        <div className="rounded-2xl border-2 border-brand-primary/30 bg-theme-surface p-6 space-y-4">
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-theme-link">
+            Public Article Preview (/blog/{slug || 'slug'})
+          </span>
+          <div className="rounded-xl border border-theme-border bg-theme-bg p-6 space-y-4">
+            {coverImageUrl && (
+              <img src={coverImageUrl} alt={title} className="w-full max-h-64 object-cover rounded-lg" />
+            )}
+            <div className="flex flex-wrap gap-2 text-xs text-theme-muted">
+              {category && <span className="font-mono text-theme-link">{category}</span>}
+              {authorName && <span>· By {authorName}</span>}
+              {readTimeMinutes && <span>· {readTimeMinutes} min read</span>}
+            </div>
+            <h3 className="text-2xl font-bold font-heading text-theme-heading">{title || 'Untitled Article'}</h3>
+            {excerpt && <p className="text-sm text-theme-muted italic">{excerpt}</p>}
+            {content && <div className="text-sm text-theme-body whitespace-pre-line">{content}</div>}
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h2 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Article Content &amp; Markdown
-            </h2>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Article Title *
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="e.g. FreeRTOS Task Scheduling on Dual-Core ESP32"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  URL Slug *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="freertos-task-scheduling-esp32"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-                />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-5">
+          <CollapsibleGroup
+            title="Article Identity & Body"
+            description="Title, URL slug, optional excerpt, cover image, and main article content."
+            defaultOpen
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Article Title" required />
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="e.g. Deterministic DMA Drivers on STM32"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="URL Slug" helper="Auto-generated if blank" />
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugEdited(true);
+                      setSlug(e.target.value);
+                    }}
+                    placeholder="deterministic-dma-drivers-stm32"
+                    className="ds-input font-mono"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Category
-                </label>
-                <input
-                  type="text"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Embedded Systems / IoT Protocols / R&D"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                <FieldLabel label="Short Excerpt / Summary" />
+                <textarea
+                  rows={2}
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="Optional concise summary for blog listing..."
+                  className="ds-textarea"
+                />
+              </div>
+
+              <MediaUploadField
+                label="Cover Image"
+                value={coverImageUrl}
+                onChange={setCoverImageUrl}
+                bucket="blog-media"
+                folder="covers"
+              />
+
+              <div>
+                <FieldLabel label="Article Content (Markdown supported)" helper="Required when publishing" />
+                <textarea
+                  rows={14}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Write your article content here..."
+                  className="ds-textarea font-mono"
                 />
               </div>
             </div>
+          </CollapsibleGroup>
 
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Excerpt / Summary (Meta Description) *
-              </label>
-              <textarea
-                rows={2}
-                required
-                value={excerpt}
-                onChange={(e) => setExcerpt(e.target.value)}
-                placeholder="One or two sentences explaining the core insights of this article..."
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
+          <CollapsibleGroup
+            title="SEO & Discovery Metadata"
+            description="Optional custom search engine title and description."
+            defaultOpen={Boolean(seoTitle || seoDescription)}
+          >
+            <div className="space-y-4">
+              <div>
+                <FieldLabel label="SEO Title" />
+                <input
+                  type="text"
+                  value={seoTitle}
+                  onChange={(e) => setSeoTitle(e.target.value)}
+                  placeholder="Optional browser/search title"
+                  className="ds-input"
+                />
+              </div>
+              <div>
+                <FieldLabel label="SEO Description" />
+                <textarea
+                  rows={2}
+                  value={seoDescription}
+                  onChange={(e) => setSeoDescription(e.target.value)}
+                  placeholder="Optional search meta description"
+                  className="ds-textarea"
+                />
+              </div>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Article Body (Markdown Supported) *
-              </label>
-              <textarea
-                rows={16}
-                required
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="# Heading 1&#10;&#10;Write your deep-dive technical engineering article here..."
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-          </div>
-
-          {/* Tags */}
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h2 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Article Tags
-            </h2>
-
-            <div className="flex flex-wrap gap-2">
-              {tags.map((t) => (
-                <span
-                  key={t}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-brand-primary/10 text-brand-primary border border-brand-primary/20"
-                >
-                  {t}
-                  <button
-                    type="button"
-                    onClick={() => removeTag(t)}
-                    className="hover:text-red-400"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-                placeholder="Add keyword tag..."
-                className="flex-1 px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-              <Button type="button" variant="outline" size="sm" onClick={addTag} className="gap-1.5 text-xs">
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Tag</span>
-              </Button>
-            </div>
-          </div>
+          </CollapsibleGroup>
         </div>
 
-        {/* Sidebar Settings */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h3 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Publishing &amp; Author
-            </h3>
+          <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-4">
+            <h2 className="text-sm font-bold font-heading text-theme-heading uppercase tracking-wider border-b border-theme-border pb-3">
+              Authoring & Tags
+            </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Author Byline
-              </label>
+              <FieldLabel label="Category" />
+              <input
+                type="text"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g. Firmware, IoT, AI"
+                className="ds-input"
+              />
+            </div>
+
+            <div>
+              <FieldLabel label="Author Name" />
               <input
                 type="text"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
-                placeholder="HydroSync Engineering Team"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                placeholder="Optional author name"
+                className="ds-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Estimated Read Time (Minutes)
-              </label>
+              <FieldLabel label="Estimated Read Time (min)" />
               <input
                 type="number"
-                min={1}
+                min="1"
                 value={readTimeMinutes}
-                onChange={(e) => setReadTimeMinutes(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                onChange={(e) => setReadTimeMinutes(e.target.value)}
+                placeholder="Optional minutes"
+                className="ds-input"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Cover Image CDN URL
-              </label>
-              <input
-                type="text"
-                value={coverImageUrl}
-                onChange={(e) => setCoverImageUrl(e.target.value)}
-                placeholder="/blog/freertos-cover.jpg"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div className="pt-2">
-              <label className="flex items-center gap-3 p-3 rounded-xl border border-theme-border bg-theme-bg/40 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isPublished}
-                  onChange={(e) => setIsPublished(e.target.checked)}
-                  className="rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
-                />
-                <div>
-                  <span className="text-xs font-semibold text-theme-heading block">
-                    Published Live
-                  </span>
-                  <span className="text-[11px] text-theme-muted">
-                    Visible on public /blog and RSS feeds.
-                  </span>
-                </div>
-              </label>
-            </div>
+            <StringListInput
+              label="Article Tags"
+              items={tags}
+              onChange={setTags}
+              placeholder="Add tag..."
+            />
           </div>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
-

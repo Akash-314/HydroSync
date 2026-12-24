@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
 import { siteConfig } from '@/config/site';
 
 export async function GET() {
@@ -10,34 +9,7 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({
-      success: true,
-      settings: {
-        general: {
-          name: siteConfig.name,
-          tagline: siteConfig.tagline,
-          motto: siteConfig.motto,
-          description: siteConfig.description,
-          llpNumber: 'AAL-0000',
-        },
-        contact: siteConfig.contact,
-        socials: siteConfig.socials,
-        announcement: {
-          enabled: false,
-          text: 'Summer 2026 Embedded Systems & IoT Internships now open for applications!',
-          linkUrl: '/internships',
-          linkText: 'Explore Cohorts →',
-        },
-        seo: {
-          defaultTitle: 'HydroSync Innovations LLP | Industrial IoT & Embedded Systems',
-          defaultDescription: siteConfig.description,
-          keywords: 'IoT, Embedded Systems, FreeRTOS, STM32, Firmware, Engineering Internships',
-        },
-      },
-    });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client.from('site_settings').select('*');
@@ -83,10 +55,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();

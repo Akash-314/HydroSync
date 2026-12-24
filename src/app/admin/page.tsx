@@ -18,11 +18,13 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { getDashboardMetrics, getRecentSubmissions } from '@/lib/supabase/services/admin-dashboard';
+import { requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import { Button } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboardPage() {
+  await requireAdminOrRedirect('/admin');
   const metrics = await getDashboardMetrics();
   const recentSubmissions = await getRecentSubmissions();
 
@@ -96,15 +98,15 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       {/* 1. Header Banner with Quick Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-2xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-2xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface shadow-xs">
         <div>
           <span className="text-xs font-mono font-bold uppercase tracking-widest text-brand-secondary dark:text-brand-midnight-yellow">
             Operations &amp; Control Center
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-theme-heading dark:text-brand-dark-heading tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-theme-heading dark:text-theme-heading tracking-tight mt-1">
             HydroSync Management Portal
           </h1>
-          <p className="text-xs text-theme-muted dark:text-brand-dark-muted mt-1 max-w-2xl">
+          <p className="text-xs text-theme-muted dark:text-theme-muted mt-1 max-w-2xl">
             Live database management for programs, candidate applications, dynamic page content, and media assets.
           </p>
         </div>
@@ -156,7 +158,7 @@ export default async function AdminDashboardPage() {
               <Link
                 key={card.title}
                 href={card.href}
-                className="group p-5 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface hover:border-brand-secondary/60 dark:hover:border-brand-midnight-azure transition-all duration-200 shadow-xs flex flex-col justify-between"
+                className="group p-5 rounded-xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface hover:border-brand-secondary/60 dark:hover:border-brand-midnight-azure transition-all duration-200 shadow-xs flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between">
                   <span className="text-xs font-semibold text-theme-muted group-hover:text-theme-heading transition-colors">
@@ -168,7 +170,7 @@ export default async function AdminDashboardPage() {
                 </div>
 
                 <div className="mt-4">
-                  <span className="text-3xl font-extrabold font-heading text-theme-heading dark:text-brand-dark-heading tracking-tight">
+                  <span className="text-3xl font-extrabold font-heading text-theme-heading dark:text-theme-heading tracking-tight">
                     {card.count}
                   </span>
                   <span className="block text-[11px] text-theme-muted mt-0.5">
@@ -186,7 +188,7 @@ export default async function AdminDashboardPage() {
         {/* Left 8 Cols: Recent Inquiries & Applications */}
         <div className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-theme-heading dark:text-brand-dark-heading font-heading">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-theme-heading dark:text-theme-heading font-heading">
               Recent Submissions &amp; Applicants
             </h2>
             <Link
@@ -198,7 +200,7 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
 
-          <div className="rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface divide-y divide-theme-border/60 overflow-hidden shadow-xs">
+          <div className="rounded-xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface divide-y divide-theme-border/60 overflow-hidden shadow-xs">
             {recentSubmissions.length === 0 ? (
               <div className="p-8 text-center text-theme-muted text-xs">
                 <Clock className="h-8 w-8 mx-auto mb-2 text-theme-muted/50" />
@@ -215,7 +217,7 @@ export default async function AdminDashboardPage() {
                   className="p-4 flex items-center justify-between hover:bg-theme-bg dark:hover:bg-brand-dark-elevated/50 transition-colors group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-brand-primary/10 text-brand-primary dark:bg-brand-midnight-azure/20 dark:text-brand-midnight-azure flex items-center justify-center font-bold text-xs shrink-0">
+                    <div className="h-8 w-8 rounded-lg bg-theme-link/10 text-theme-link flex items-center justify-center font-bold text-xs shrink-0">
                       {sub.type === 'internship' ? 'INT' : 'ENQ'}
                     </div>
                     <div>
@@ -249,8 +251,8 @@ export default async function AdminDashboardPage() {
         {/* Right 4 Cols: System Architecture & Quick Links */}
         <div className="lg:col-span-4 space-y-6">
           {/* Quick Management Panel */}
-          <div className="rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface p-5 space-y-4 shadow-xs">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-theme-heading dark:text-brand-dark-heading font-heading">
+          <div className="rounded-xl border border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface p-5 space-y-4 shadow-xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-theme-heading dark:text-theme-heading font-heading">
               Management Modules
             </h3>
             <div className="space-y-1.5 text-xs">

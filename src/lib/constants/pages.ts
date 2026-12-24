@@ -24,9 +24,11 @@ export const ALL_PAGES: PageMetadata[] = [
   { slug: 'hardware-kits', name: 'Hardware Workbench Kits', path: '/hardware-kits', desc: 'Workbench kits, oscilloscope specs, and delivery specs' },
   { slug: 'curriculum', name: 'Curriculum Standards', path: '/curriculum', desc: 'Syllabus standards, industrial alignment, grading' },
   { slug: 'blog', name: 'Technical Articles', path: '/blog', desc: 'Whitepapers, firmware architecture, IoT benchmarks' },
-  { slug: 'careers', name: 'Careers & Open Positions', path: '/careers', desc: 'Hardware engineering openings and mentorship roles' },
-  { slug: 'privacy-policy', name: 'Privacy Policy', path: '/privacy-policy', desc: 'Data handling, consent, student privacy compliance' },
-  { slug: 'terms', name: 'Terms of Service', path: '/terms', desc: 'Terms and conditions for technical education and training' },
-  { slug: 'refund-policy', name: 'Refund & Cancellation', path: '/refund-policy', desc: 'Fee structures, seat booking, refund regulations' },
+  { slug: 'careers', name: 'Careers & Open Positions', path: '/careers', desc: 'Open roles, engineering hiring & mentorship' },
+  { slug: 'certifications', name: 'Certifications', path: '/certifications', desc: 'Recognition standards, credential guidelines' },
+  { slug: 'partners', name: 'Partners & Alliances', path: '/partners', desc: 'Ecosystem alliances and institutional partner overview' },
+  { slug: 'privacy', name: 'Privacy Policy', path: '/privacy', desc: 'Data handling, consent, student privacy compliance' },
+  { slug: 'terms', name: 'Terms & Conditions', path: '/terms', desc: 'Terms and conditions for training and engineering services' },
+  { slug: 'refund-policy', name: 'Refund & Cancellation Policy', path: '/refund-policy', desc: 'Fee structures, seat booking, refund regulations' },
 ];
 

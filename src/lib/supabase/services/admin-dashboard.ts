@@ -5,7 +5,7 @@
  * across all database tables without mock data.
  */
 
-import { getActiveServerClient } from '../server';
+import { getAdminDbClient, verifyAdminSession } from '../auth-guard';
 import { isSupabaseConfigured } from '../client';
 
 export interface DashboardMetrics {
@@ -47,8 +47,12 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
     return fallback;
   }
 
-  const client = getActiveServerClient();
-  if (!client) return fallback;
+  const auth = await verifyAdminSession();
+  if (!auth.authenticated) {
+    return fallback;
+  }
+
+  const client = await getAdminDbClient();
 
   try {
     const getCount = async (query: any) => {
@@ -101,8 +105,9 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
 
 export async function getRecentSubmissions(): Promise<RecentSubmission[]> {
   if (!isSupabaseConfigured()) return [];
-  const client = getActiveServerClient();
-  if (!client) return [];
+  const auth = await verifyAdminSession();
+  if (!auth.authenticated) return [];
+  const client = await getAdminDbClient();
 
   const results: RecentSubmission[] = [];
 

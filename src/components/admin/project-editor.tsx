@@ -2,10 +2,18 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Trash2, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
-import Link from 'next/link';
+import { Trash2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { ProjectRow } from '@/lib/supabase/types';
+import {
+  EditorTopBar,
+  StatusAlert,
+  CollapsibleGroup,
+  FieldLabel,
+  StringListInput,
+  MediaUploadField,
+} from '@/components/admin/cms-ui';
+import { toSlug } from '@/lib/cms/validators';
+import type { ContentStatus, ProjectRow } from '@/lib/supabase/types';
 
 export function ProjectEditor({
   initialProject,
@@ -16,67 +24,78 @@ export function ProjectEditor({
 }) {
   const router = useRouter();
   const [loading, setLoading] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [message, setMessage] = React.useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+  const initialStatus: ContentStatus =
+    initialProject?.status || (initialProject?.is_published ? 'published' : 'draft');
+
+  // Essential identity
   const [title, setTitle] = React.useState(initialProject?.title || '');
   const [slug, setSlug] = React.useState(initialProject?.slug || '');
-  const [category, setCategory] = React.useState<ProjectRow['category']>(
-    initialProject?.category || 'Industrial IoT'
-  );
-  const [clientType, setClientType] = React.useState(initialProject?.client_type || 'Commercial Enterprise');
+  const [slugEdited, setSlugEdited] = React.useState(Boolean(initialProject?.slug));
+  const [status, setStatus] = React.useState<ContentStatus>(initialStatus);
+
+  // Optional Details (no hardcoded fake defaults)
+  const [category, setCategory] = React.useState(initialProject?.category || '');
+  const [clientType, setClientType] = React.useState(initialProject?.client_type || '');
   const [problemStatement, setProblemStatement] = React.useState(initialProject?.problem_statement || '');
   const [technicalSolution, setTechnicalSolution] = React.useState(initialProject?.technical_solution || '');
   const [imageUrl, setImageUrl] = React.useState(initialProject?.image_url || '');
+  const [documentationUrl, setDocumentationUrl] = React.useState(initialProject?.documentation_url || '');
+  const [githubUrl, setGithubUrl] = React.useState(initialProject?.github_url || '');
   const [featured, setFeatured] = React.useState(initialProject?.featured ?? false);
-  const [isPublished, setIsPublished] = React.useState(initialProject?.is_published ?? true);
-  const [displayOrder, setDisplayOrder] = React.useState(initialProject?.display_order || 0);
+  const [displayOrder, setDisplayOrder] = React.useState(initialProject?.display_order ?? 0);
 
-  // Stack tags
+  // Repeating Optional Arrays
   const [stack, setStack] = React.useState<string[]>(
-    initialProject?.stack || ['ESP32', 'FreeRTOS', 'MQTT', 'AWS IoT Core']
+    Array.isArray(initialProject?.stack) ? initialProject.stack : []
   );
-  const [newTag, setNewTag] = React.useState('');
+  const [features, setFeatures] = React.useState<string[]>(
+    Array.isArray(initialProject?.features) ? initialProject.features : []
+  );
+  const [outcomes, setOutcomes] = React.useState<string[]>(
+    Array.isArray(initialProject?.outcomes) ? initialProject.outcomes : []
+  );
+  const [images, setImages] = React.useState<string[]>(
+    Array.isArray(initialProject?.images) ? initialProject.images : []
+  );
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (isNew) {
-      setSlug(
-        val
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)+/g, '')
-      );
+    if (isNew && !slugEdited) {
+      setSlug(toSlug(val));
     }
   };
 
-  const addTag = () => {
-    if (newTag.trim() && !stack.includes(newTag.trim())) {
-      setStack([...stack, newTag.trim()]);
-      setNewTag('');
-    }
-  };
-
-  const removeTag = (tag: string) => {
-    setStack(stack.filter((t) => t !== tag));
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persistProject = async (targetStatus: ContentStatus) => {
     setLoading(true);
     setMessage(null);
 
+    if (!title.trim()) {
+      setMessage({ text: 'Project title is required.', type: 'error' });
+      setLoading(false);
+      return;
+    }
+
     const payload = {
-      title,
-      slug,
-      category,
-      client_type: clientType || null,
-      problem_statement: problemStatement,
-      technical_solution: technicalSolution,
+      title: title.trim(),
+      slug: (slug.trim() || toSlug(title)).toLowerCase(),
+      category: category.trim() || null,
+      client_type: clientType.trim() || null,
+      problem_statement: problemStatement.trim() || null,
+      technical_solution: technicalSolution.trim() || null,
+      image_url: imageUrl.trim() || null,
+      documentation_url: documentationUrl.trim() || null,
+      github_url: githubUrl.trim() || null,
       stack,
-      image_url: imageUrl || null,
+      features,
+      outcomes,
+      images,
       featured,
-      is_published: isPublished,
-      display_order: Number(displayOrder),
+      display_order: Number(displayOrder) || 0,
+      status: targetStatus,
+      is_published: targetStatus === 'published',
     };
 
     try {
@@ -91,14 +110,20 @@ export function ProjectEditor({
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        let errorMsg = data.message || 'Failed to save project';
-        if (res.status === 401 || res.status === 403 || errorMsg.toLowerCase().includes('session') || errorMsg.toLowerCase().includes('auth')) {
-          errorMsg = 'Administrator authentication required or session expired. Please sign in to save changes.';
-        }
-        throw new Error(errorMsg);
+        throw new Error(data.message || 'Failed to save project');
       }
 
-      setMessage({ text: isNew ? 'Project created successfully!' : 'Project updated successfully!', type: 'success' });
+      setStatus(targetStatus);
+      setMessage({
+        text:
+          targetStatus === 'published'
+            ? 'Project published cleanly.'
+            : targetStatus === 'archived'
+              ? 'Project archived.'
+              : 'Draft saved.',
+        type: 'success',
+      });
+
       if (isNew && data.project?.id) {
         router.push(`/admin/projects/${data.project.id}`);
       } else {
@@ -112,286 +137,290 @@ export function ProjectEditor({
   };
 
   const handleDelete = async () => {
-    if (!initialProject?.id) return;
-    if (!confirm('Are you sure you want to delete this project?')) return;
-
+    if (!initialProject?.id || !confirm('Are you sure you want to permanently delete this project?')) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/projects/${initialProject.id}`, { method: 'DELETE' });
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to delete project');
-      }
+      if (!data.success) throw new Error(data.message);
       router.push('/admin/projects');
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Delete failed');
+      setMessage({ text: err instanceof Error ? err.message : 'Delete error', type: 'error' });
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme-border">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/projects">
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0 rounded-lg">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-secondary">
-              {isNew ? 'New Engineering Project' : 'Edit Showcase Project'}
-            </span>
-            <h1 className="text-2xl font-bold font-heading text-theme-heading tracking-tight mt-0.5">
-              {isNew ? 'Create R&D / Client Project' : title}
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!isNew && (
-            <Button variant="outline" onClick={handleDelete} disabled={loading} className="gap-2 text-xs text-red-500 hover:text-red-600 hover:border-red-500/30">
+    <div className="space-y-6 pb-16">
+      <EditorTopBar
+        backHref="/admin/projects"
+        backLabel="Back to Projects"
+        title={isNew ? 'Add Project' : initialProject?.title || 'Edit Project'}
+        subtitle="Only Project Title is required. Leave optional descriptions, links, or arrays empty if unavailable."
+        status={status}
+        loading={loading}
+        previewOpen={previewOpen}
+        onTogglePreview={() => setPreviewOpen(!previewOpen)}
+        onSaveDraft={() => persistProject('draft')}
+        onPublish={() => persistProject('published')}
+        onArchive={isNew ? undefined : () => persistProject('archived')}
+        extraActions={
+          !isNew && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDelete}
+              disabled={loading}
+              className="gap-1.5 text-red-500 hover:bg-red-500/10 hover:text-red-600 border-red-500/20"
+            >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete</span>
+              Delete
             </Button>
-          )}
-          <Button onClick={handleSave} disabled={loading} className="gap-2 text-xs">
-            <Save className="h-3.5 w-3.5" />
-            <span>{loading ? 'Saving...' : 'Save & Publish'}</span>
-          </Button>
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {message && (
-        <div
-          className={`p-3 rounded-xl border flex items-center gap-2 text-xs ${
-            message.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-              : 'bg-red-500/10 border-red-500/20 text-red-400'
-          }`}
-        >
-          {message.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-          <span>{message.text}</span>
+      <StatusAlert message={message} />
+
+      {previewOpen && (
+        <div className="rounded-2xl border-2 border-brand-primary/30 bg-theme-surface p-6 space-y-4">
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-theme-link">
+            Public Project Preview
+          </span>
+          <div className="rounded-xl border border-theme-border bg-theme-bg p-6 space-y-4">
+            {imageUrl && (
+              <img src={imageUrl} alt={title} className="w-full max-h-60 object-cover rounded-lg" />
+            )}
+            <div className="flex flex-wrap gap-2">
+              {category && (
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-theme-link/10 text-theme-link">
+                  {category}
+                </span>
+              )}
+              {clientType && (
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-theme-surface border border-theme-border text-theme-muted">
+                  {clientType}
+                </span>
+              )}
+            </div>
+            <h3 className="text-xl font-bold font-heading text-theme-heading">{title || 'Untitled Project'}</h3>
+            {problemStatement && <p className="text-sm text-theme-body">{problemStatement}</p>}
+            {technicalSolution && <p className="text-sm text-theme-muted">{technicalSolution}</p>}
+            {stack.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {stack.map((s) => (
+                  <span key={s} className="px-2 py-0.5 rounded text-xs font-mono bg-theme-surface border border-theme-border">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            )}
+            {(documentationUrl || githubUrl) && (
+              <div className="flex gap-3 pt-2">
+                {documentationUrl && (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-theme-link">
+                    <ExternalLink className="h-3.5 w-3.5" /> Documentation
+                  </span>
+                )}
+                {githubUrl && (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-theme-link">
+                    <ExternalLink className="h-3.5 w-3.5" /> Source / Repository
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h2 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Project Specification
-            </h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-5">
+          <CollapsibleGroup
+            title="Basic Information"
+            description="Project title, optional domain category, and cover photo."
+            defaultOpen
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Project Title" required />
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="e.g. Sub-Surface Telemetry Node"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="URL Slug" helper="Auto-generated if left blank" />
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugEdited(true);
+                      setSlug(e.target.value);
+                    }}
+                    placeholder="sub-surface-telemetry-node"
+                    className="ds-input font-mono"
+                  />
+                </div>
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Project Title *
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="e.g. Autonomous LoRa Smart Irrigation Grid"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Category / Engineering Domain" />
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="e.g. Industrial IoT, Robotics, Edge AI"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Deployment Context / Client Type" />
+                  <input
+                    type="text"
+                    value={clientType}
+                    onChange={(e) => setClientType(e.target.value)}
+                    placeholder="e.g. Commercial, Academic Lab, Internal R&D"
+                    className="ds-input"
+                  />
+                </div>
+              </div>
+
+              <MediaUploadField
+                label="Primary Project Image"
+                value={imageUrl}
+                onChange={setImageUrl}
+                bucket="project-media"
+                folder="projects"
               />
             </div>
+          </CollapsibleGroup>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <CollapsibleGroup
+            title="Architecture, Features & Outcomes"
+            description="Only populated fields and lists will display on the public website."
+            defaultOpen={Boolean(problemStatement || technicalSolution || stack.length > 0)}
+          >
+            <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  URL Slug *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="autonomous-lora-smart-irrigation-grid"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                <FieldLabel label="Overview / Problem Statement" />
+                <textarea
+                  rows={3}
+                  value={problemStatement}
+                  onChange={(e) => setProblemStatement(e.target.value)}
+                  placeholder="Optional challenge or goal summary..."
+                  className="ds-textarea"
+                />
+              </div>
+              <div>
+                <FieldLabel label="Technical Solution" />
+                <textarea
+                  rows={4}
+                  value={technicalSolution}
+                  onChange={(e) => setTechnicalSolution(e.target.value)}
+                  placeholder="Optional hardware/software architecture details..."
+                  className="ds-textarea"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Domain Category
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as ProjectRow['category'])}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                >
-                  <option value="Industrial IoT">Industrial IoT</option>
-                  <option value="Smart Agriculture">Smart Agriculture</option>
-                  <option value="Water Telemetry">Water Telemetry</option>
-                  <option value="Edge AI">Edge AI</option>
-                  <option value="Robotics">Robotics</option>
-                  <option value="Embedded Firmware">Embedded Firmware</option>
-                </select>
+              <StringListInput
+                label="Technologies & Stack"
+                items={stack}
+                onChange={setStack}
+                placeholder="e.g. ESP32, FreeRTOS, LoRaWAN..."
+              />
+              <StringListInput
+                label="Key Features"
+                items={features}
+                onChange={setFeatures}
+                placeholder="Add a verified project feature..."
+              />
+              <StringListInput
+                label="Verified Project Outcomes"
+                items={outcomes}
+                onChange={setOutcomes}
+                placeholder="Add an observed outcome..."
+              />
+            </div>
+          </CollapsibleGroup>
+
+          <CollapsibleGroup
+            title="External Links & Additional Images"
+            description="Documentation, GitHub repositories, and extra gallery URLs. Empty links hide buttons."
+            defaultOpen={Boolean(documentationUrl || githubUrl || images.length > 0)}
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Documentation URL" />
+                  <input
+                    type="url"
+                    value={documentationUrl}
+                    onChange={(e) => setDocumentationUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="GitHub / Repository URL" />
+                  <input
+                    type="url"
+                    value={githubUrl}
+                    onChange={(e) => setGithubUrl(e.target.value)}
+                    placeholder="https://github.com/..."
+                    className="ds-input"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Client / Deployment Type
-              </label>
-              <input
-                type="text"
-                value={clientType}
-                onChange={(e) => setClientType(e.target.value)}
-                placeholder="Agricultural Cooperative / Industrial Factory"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+              <StringListInput
+                label="Additional Image URLs"
+                items={images}
+                onChange={setImages}
+                placeholder="Paste verified image URL..."
               />
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Problem Statement *
-              </label>
-              <textarea
-                rows={3}
-                required
-                value={problemStatement}
-                onChange={(e) => setProblemStatement(e.target.value)}
-                placeholder="What operational or engineering challenge did this project address?"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Technical Solution &amp; Engineering Architecture *
-              </label>
-              <textarea
-                rows={5}
-                required
-                value={technicalSolution}
-                onChange={(e) => setTechnicalSolution(e.target.value)}
-                placeholder="Describe the hardware, sensor interfaces, firmware stack, edge compute, and cloud telemetry pipeline implemented..."
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-          </div>
-
-          {/* Technology Stack Tags */}
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h2 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Technology Stack
-            </h2>
-
-            <div className="flex flex-wrap gap-2">
-              {stack.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-brand-primary/10 text-brand-primary border border-brand-primary/20"
-                >
-                  {tag}
-                  <button
-                    type="button"
-                    onClick={() => removeTag(tag)}
-                    className="hover:text-red-400"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-                placeholder="Add technology (e.g. FreeRTOS, STM32, LoRaWAN)..."
-                className="flex-1 px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-              <Button type="button" variant="outline" size="sm" onClick={addTag} className="gap-1.5 text-xs">
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Tag</span>
-              </Button>
-            </div>
-          </div>
+          </CollapsibleGroup>
         </div>
 
-        {/* Sidebar Settings */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h3 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Display &amp; Visibility
-            </h3>
+          <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-4">
+            <h2 className="text-sm font-bold font-heading text-theme-heading uppercase tracking-wider border-b border-theme-border pb-3">
+              Display Options
+            </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Cover Image CDN URL
-              </label>
-              <input
-                type="text"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="/projects/irrigation-bench.jpg or Supabase Storage URL"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Display Order Priority
-              </label>
+              <FieldLabel label="Display Order Priority" helper="Lower numbers render first" />
               <input
                 type="number"
                 value={displayOrder}
                 onChange={(e) => setDisplayOrder(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                className="ds-input"
               />
-              <span className="text-[11px] text-theme-muted mt-0.5 block">
-                Lower number displays first in showcase list.
-              </span>
             </div>
 
-            <div className="pt-2 space-y-3">
-              <label className="flex items-center gap-3 p-3 rounded-xl border border-theme-border bg-theme-bg/40 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={featured}
-                  onChange={(e) => setFeatured(e.target.checked)}
-                  className="rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
-                />
-                <div>
-                  <span className="text-xs font-semibold text-theme-heading block">
-                    Featured Project
-                  </span>
-                  <span className="text-[11px] text-theme-muted">
-                    Showcase on Home page featured carousel.
-                  </span>
-                </div>
-              </label>
-
-              <label className="flex items-center gap-3 p-3 rounded-xl border border-theme-border bg-theme-bg/40 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isPublished}
-                  onChange={(e) => setIsPublished(e.target.checked)}
-                  className="rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
-                />
-                <div>
-                  <span className="text-xs font-semibold text-theme-heading block">
-                    Published Live
-                  </span>
-                  <span className="text-[11px] text-theme-muted">
-                    Visible on public /projects catalog.
-                  </span>
-                </div>
-              </label>
-            </div>
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-theme-border bg-theme-bg/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={featured}
+                onChange={(e) => setFeatured(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded accent-brand-primary"
+              />
+              <div>
+                <span className="text-sm font-semibold text-theme-heading block">Featured on Homepage</span>
+                <span className="text-[11px] text-theme-muted">
+                  Show in the Featured Projects block when published.
+                </span>
+              </div>
+            </label>
           </div>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
-

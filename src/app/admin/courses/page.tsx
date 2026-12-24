@@ -13,60 +13,47 @@ import {
   IndianRupee,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getActiveServerClient } from '@/lib/supabase/server';
-import { COURSES_DATA as fallbackCourses } from '@/data/courses';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { CourseRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
-async function fetchAdminCourses(): Promise<CourseRow[]> {
-  const mapFallback = () =>
-    fallbackCourses.map((c, i) => ({
-      id: c.id,
-      slug: c.id,
-      title: c.title,
-      category: 'Embedded Systems' as CourseRow['category'],
-      level: 'All Levels' as CourseRow['level'],
-      duration_weeks: 6,
-      learning_mode: 'Hybrid' as CourseRow['learning_mode'],
-      price_inr: 4999,
-      short_description: c.shortDescription,
-      overview: c.shortDescription,
-      syllabus: [],
-      prerequisites: [c.prerequisites],
-      hardware_kit_included: c.hardwareKitIncluded,
-      hardware_tools: [],
-      featured: !!c.featured,
-      is_published: true,
-      display_order: i + 1,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      metadata: null,
-    }));
-
-  const client = getActiveServerClient();
-  if (!client) {
-    return mapFallback();
-  }
+async function fetchAdminCoursesWithBatches(): Promise<{
+  courses: CourseRow[];
+  batchStats: Record<string, { total: number; open: number }>;
+}> {
+  const client = await getAdminDbClient();
 
   try {
-    const { data } = await client
-      .from('courses')
-      .select('*')
-      .order('display_order', { ascending: true });
+    const [{ data: courses }, { data: batches }] = await Promise.all([
+      client
+        .from('courses')
+        .select('*')
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      client.from('course_batches').select('course_id, is_open'),
+    ]);
 
-    if (data && data.length > 0) {
-      return data as CourseRow[];
+    const batchStats: Record<string, { total: number; open: number }> = {};
+    for (const b of batches || []) {
+      if (!b.course_id) continue;
+      if (!batchStats[b.course_id]) batchStats[b.course_id] = { total: 0, open: 0 };
+      batchStats[b.course_id].total += 1;
+      if (b.is_open) batchStats[b.course_id].open += 1;
     }
-  } catch {
-    // Fallback if unmigrated
-  }
 
-  return mapFallback();
+    return {
+      courses: (courses || []) as CourseRow[],
+      batchStats,
+    };
+  } catch {
+    return { courses: [], batchStats: {} };
+  }
 }
 
 export default async function AdminCoursesPage() {
-  const courses = await fetchAdminCourses();
+  await requireAdminOrRedirect('/admin/courses');
+  const { courses, batchStats } = await fetchAdminCoursesWithBatches();
 
   return (
     <div className="space-y-6">
@@ -100,14 +87,20 @@ export default async function AdminCoursesPage() {
               <tr>
                 <th className="py-3 px-4">Course Title &amp; Category</th>
                 <th className="py-3 px-4">Level &amp; Duration</th>
-                <th className="py-3 px-4">Learning Mode</th>
+                <th className="py-3 px-4">Batches</th>
                 <th className="py-3 px-4">Fee (INR)</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-theme-border/60">
-              {courses.map((course) => (
+              {courses.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-theme-muted">
+                    No courses yet. Click &ldquo;Add New Course&rdquo; to create your first course draft or published listing.
+                  </td>
+                </tr>
+              ) : courses.map((course) => (
                 <tr
                   key={course.id || course.slug}
                   className="hover:bg-theme-bg/50 transition-colors group"
@@ -122,9 +115,11 @@ export default async function AdminCoursesPage() {
                           {course.title}
                         </span>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-brand-light-bg text-brand-secondary border border-brand-secondary/20">
-                            {course.category}
-                          </span>
+                          {course.category && (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-brand-light-bg text-brand-secondary border border-brand-secondary/20">
+                              {course.category}
+                            </span>
+                          )}
                           <span className="font-mono text-[10px] text-theme-muted">
                             /{course.slug}
                           </span>
@@ -135,23 +130,39 @@ export default async function AdminCoursesPage() {
 
                   <td className="py-3.5 px-4 text-theme-muted">
                     <div className="flex flex-col">
-                      <span className="font-semibold text-theme-heading">{course.level}</span>
-                      <span className="text-[11px]">{course.duration_weeks} Weeks Curriculum</span>
+                      {course.level && <span className="font-semibold text-theme-heading">{course.level}</span>}
+                      <span className="text-[11px]">
+                        {course.duration_label || (course.duration_weeks ? `${course.duration_weeks} Weeks` : '—')}
+                      </span>
                     </div>
                   </td>
 
                   <td className="py-3.5 px-4 text-theme-muted">
-                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-theme-bg border border-theme-border">
-                      {course.learning_mode}
-                    </span>
+                    {(() => {
+                      const st = batchStats[course.id] || { total: 0, open: 0 };
+                      return st.total > 0 ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-theme-bg border border-theme-border text-theme-heading">
+                            {st.total} Total
+                          </span>
+                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                            {st.open} Open
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-theme-muted">None</span>
+                      );
+                    })()}
                   </td>
 
                   <td className="py-3.5 px-4 font-bold text-theme-heading font-mono">
-                    ₹{Number(course.price_inr).toLocaleString('en-IN')}
+                    {course.price_inr !== null && course.price_inr !== undefined
+                      ? `₹${Number(course.price_inr).toLocaleString('en-IN')}`
+                      : '—'}
                   </td>
 
                   <td className="py-3.5 px-4">
-                    {course.is_published ? (
+                    {course.status === 'published' || (course.is_published && course.status !== 'archived') ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         <CheckCircle2 className="h-3 w-3" />
                         <span>Published</span>
@@ -159,7 +170,7 @@ export default async function AdminCoursesPage() {
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                         <Clock className="h-3 w-3" />
-                        <span>Draft</span>
+                        <span>{course.status || 'Draft'}</span>
                       </span>
                     )}
                   </td>

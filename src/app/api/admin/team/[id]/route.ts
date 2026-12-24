@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import { optStr, optNum, optArr, optDate, sanitizeTeamVisibility, normalizeStatus, validatePublishRequirements } from '@/lib/cms/validators';
 
 export async function GET(
   req: NextRequest,
@@ -13,10 +13,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
@@ -40,31 +37,42 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await verifyAdminSession(['owner', 'super_admin', 'manager']);
+  const auth = await verifyAdminSession(['owner', 'super_admin', 'manager', 'content_editor']);
   if (!auth.authenticated || !auth.adminUser) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
+    const status = normalizeStatus(body.status, Boolean(body.is_active));
+    const valError = validatePublishRequirements('team', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
 
     const { data, error } = await client
       .from('team_members')
       .update({
-        full_name: body.full_name,
-        role: body.role,
-        department: body.department,
-        bio: body.bio || null,
-        avatar_url: body.avatar_url || null,
-        linkedin_url: body.linkedin_url || null,
-        display_order: Number(body.display_order),
-        is_active: body.is_active,
+        full_name: optStr(body.full_name)!,
+        role: optStr(body.role),
+        department: optStr(body.department),
+        bio: optStr(body.bio),
+        avatar_url: optStr(body.avatar_url),
+        linkedin_url: optStr(body.linkedin_url),
+        email: optStr(body.email),
+        phone: optStr(body.phone),
+        joining_date: optDate(body.joining_date),
+        address: optStr(body.address),
+        field_visibility: sanitizeTeamVisibility(body.field_visibility),
+        skills: optArr(body.skills),
+        social_links: body.social_links && typeof body.social_links === 'object' ? body.social_links : {},
+        display_order: optNum(body.display_order) ?? 0,
+        status,
+        is_active: status === 'published',
+        updated_by: auth.adminUser.id,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
@@ -77,10 +85,11 @@ export async function PUT(
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'update',
       resourceType: 'team_member',
       resourceId: data.id,
-      details: { full_name: data.full_name, role: data.role },
+      details: { full_name: data.full_name, role: data.role, status },
     });
 
     try {
@@ -105,23 +114,17 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
-    const { error } = await client
-      .from('team_members')
-      .delete()
-      .eq('id', id);
-
+    const { error } = await client.from('team_members').delete().eq('id', id);
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'delete',
       resourceType: 'team_member',
       resourceId: id,
@@ -132,10 +135,9 @@ export async function DELETE(
       revalidatePath('/about');
     } catch {}
 
-    return NextResponse.json({ success: true, message: 'Team member deleted' });
+    return NextResponse.json({ success: true, message: 'Team member removed' });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Server error';
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

@@ -6,6 +6,7 @@
  */
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
 import type { Database } from './types';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -58,6 +59,21 @@ export function getSupabaseConfigStatus() {
 }
 
 let browserClient: SupabaseClient<Database> | null = null;
+let realtimeBrowserClient: SupabaseClient<Database> | null = null;
+
+/**
+ * Cookie-backed SSR browser client that shares the authenticated HTTP session
+ * so Supabase Realtime private channels and RLS policies receive the user JWT.
+ */
+export function getSupabaseRealtimeClient(): SupabaseClient<Database> | null {
+  if (typeof window === 'undefined' || !isSupabaseConfigured()) {
+    return null;
+  }
+  if (!realtimeBrowserClient && supabaseUrl && supabaseKey) {
+    realtimeBrowserClient = createBrowserClient<Database>(supabaseUrl, supabaseKey) as unknown as SupabaseClient<Database>;
+  }
+  return realtimeBrowserClient;
+}
 
 /**
  * Singleton factory for browser-side Supabase client.

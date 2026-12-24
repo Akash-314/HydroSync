@@ -12,11 +12,27 @@ import { getActiveServerClient } from './server';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from './client';
 
 export const STORAGE_BUCKETS = {
+  SERVICE_PDFS: 'service-pdfs',
+  TEAM_PHOTOS: 'team-photos',
+  GALLERY: 'gallery',
+  PROGRAM_MEDIA: 'program-media',
+  LECTURE_RESOURCES: 'lecture-resources',
+  LIVE_SESSION_THUMBNAILS: 'live-session-thumbnails',
   ATTACHMENTS: 'application-attachments',
   PUBLIC_ASSETS: 'public-assets',
   PROJECT_MEDIA: 'project-media',
-  GALLERY: 'gallery',
 } as const;
+
+export type PublicStorageBucket =
+  | 'service-pdfs'
+  | 'team-photos'
+  | 'gallery'
+  | 'program-media'
+  | 'live-session-thumbnails'
+  | 'public-assets'
+  | 'project-media';
+
+export type PrivateStorageBucket = 'application-attachments' | 'lecture-resources';
 
 export interface StorageUploadResult {
   success: boolean;
@@ -97,21 +113,23 @@ export async function uploadApplicantAttachment(
 }
 
 /**
- * Generate a time-limited signed URL to securely read a private applicant attachment.
- * Defaults to 60 minutes expiry.
+ * Generate a time-limited signed URL to securely read a private object
+ * from 'application-attachments' or 'lecture-resources'.
  */
-export async function getAttachmentSignedUrl(
+export async function getPrivateBucketSignedUrl(
+  bucket: PrivateStorageBucket,
   path: string,
-  expiresInSeconds: number = 3600
+  expiresInSeconds: number = 3600,
+  overrideClient?: ReturnType<typeof getActiveServerClient>
 ): Promise<{ url: string | null; error: string | null }> {
-  const client = getActiveServerClient();
+  const client = overrideClient || getActiveServerClient();
   if (!client) {
     return { url: null, error: 'Server storage client unavailable.' };
   }
 
   try {
     const { data, error } = await client.storage
-      .from(STORAGE_BUCKETS.ATTACHMENTS)
+      .from(bucket)
       .createSignedUrl(path, expiresInSeconds);
 
     if (error) {
@@ -126,10 +144,22 @@ export async function getAttachmentSignedUrl(
 }
 
 /**
+ * Generate a time-limited signed URL to securely read a private applicant attachment.
+ * Defaults to 60 minutes expiry.
+ */
+export async function getAttachmentSignedUrl(
+  path: string,
+  expiresInSeconds: number = 3600,
+  overrideClient?: ReturnType<typeof getActiveServerClient>
+): Promise<{ url: string | null; error: string | null }> {
+  return getPrivateBucketSignedUrl(STORAGE_BUCKETS.ATTACHMENTS, path, expiresInSeconds, overrideClient);
+}
+
+/**
  * Resolve the public CDN URL for an object stored in a public bucket.
  */
 export function getPublicMediaUrl(
-  bucket: 'public-assets' | 'project-media' | 'gallery',
+  bucket: PublicStorageBucket,
   path: string
 ): string | null {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

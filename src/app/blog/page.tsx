@@ -1,83 +1,160 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowRight, FileText, ExternalLink } from 'lucide-react';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { BookOpen, Cpu, Radio, Binary, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import {
+  getPageContentMap,
+  getPublishedBlogPosts,
+  getPublishedLearningResources,
+} from '@/lib/supabase/services/catalog';
 
 export const metadata: Metadata = {
-  title: 'Engineering Blog & Technical Resources',
-  description: 'Technical articles, hardware pinout tutorials, and embedded firmware architecture guides from HydroSync Innovations LLP.',
+  title: 'Blog & Learning Resources',
+  description:
+    'Published engineering articles, firmware notes, and downloadable technical resources from HydroSync Innovations LLP.',
 };
 
-export default function BlogPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function BlogPage() {
+  const [pageMap, posts, resources] = await Promise.all([
+    getPageContentMap('blog'),
+    getPublishedBlogPosts(),
+    getPublishedLearningResources(),
+  ]);
+
+  const hero = pageMap['hero'];
+
   return (
     <div>
       <PageHero
-        eyebrow="Knowledge Base"
-        title="Engineering Blog &amp; Technical Resources"
-        subtitle="Practical engineering insights, firmware debugging guides, and system design tutorials written by our architects."
-        breadcrumbs={[{ label: 'Blog' }]}
+        eyebrow="Articles & Technical Resources"
+        title={hero?.title || 'Blog & Resources'}
+        subtitle={
+          hero?.subtitle ||
+          'Engineering articles, technical guides, and downloadable documentation.'
+        }
+        breadcrumbs={[{ label: 'Blog & Resources' }]}
       />
 
-      <section className="py-16 md:py-20">
-        <Container>
-          {/* Editorial Pillars (Authentic Topic Coverage) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-12">
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Cpu className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1.5">
-                Embedded &amp; RTOS Firmware
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                In-depth tutorials covering ARM Cortex-M register maps, FreeRTOS task synchronization, DMA configurations, and bare-metal peripheral drivers.
-              </p>
-            </div>
+      <section className="py-14 sm:py-16 lg:py-24">
+        <Container className="space-y-16">
+          {posts.length === 0 && resources.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="Editorial & Guides"
+              title="No Articles or Resources Published Yet"
+              description="Technical articles and downloadable study guides will appear here once published."
+              ctaLabel="Explore Courses"
+              ctaHref="/courses"
+            />
+          ) : (
+            <>
+              {posts.length > 0 && (
+                <div className="space-y-8">
+                  <h2 className="text-2xl sm:text-3xl font-bold font-heading text-theme-heading">
+                    Technical Articles
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {posts.map((post) => (
+                      <Link
+                        key={post.id}
+                        href={`/blog/${post.slug}`}
+                        className="group rounded-2xl border border-theme-border bg-theme-surface overflow-hidden flex flex-col justify-between hover:border-theme-link/50 transition-colors"
+                      >
+                        <div>
+                          {post.cover_image_url && (
+                            <img
+                              src={post.cover_image_url}
+                              alt={post.title}
+                              className="w-full aspect-video object-cover border-b border-theme-border"
+                            />
+                          )}
+                          <div className="p-6 space-y-3">
+                            <div className="flex flex-wrap gap-2 text-[11px] font-mono text-theme-muted">
+                              {post.category && (
+                                <span className="text-theme-link">{post.category}</span>
+                              )}
+                              {post.read_time_minutes && (
+                                <span>· {post.read_time_minutes} min read</span>
+                              )}
+                            </div>
 
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Radio className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1.5">
-                Wireless Protocols &amp; Telemetry
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                Practical guides on LoRaWAN range budgeting, MQTT payload compression, TLS 1.3 edge encryption, and cloud time-series data pipelines.
-              </p>
-            </div>
+                            <h3 className="text-lg font-bold font-heading text-theme-heading group-hover:text-theme-link transition-colors">
+                              {post.title}
+                            </h3>
 
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Binary className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1.5">
-                Edge AI &amp; TinyML
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                Step-by-step INT8 model quantization workflows, SRAM memory optimization, and camera sensor inference pipelines on microcontrollers.
-              </p>
-            </div>
-          </div>
+                            {post.excerpt && (
+                              <p className="text-sm text-theme-muted leading-relaxed line-clamp-3">
+                                {post.excerpt}
+                              </p>
+                            )}
+                          </div>
+                        </div>
 
-          {/* Authentic Editorial Notice */}
-          <div className="max-w-2xl mx-auto p-8 rounded-2xl border border-dashed border-theme-border dark:border-brand-dark-border bg-theme-surface/60 dark:bg-brand-dark-surface/60 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-light-bg dark:bg-brand-dark-elevated text-brand-secondary dark:text-brand-midnight-azure mx-auto mb-4">
-              <BookOpen className="h-6 w-6" />
-            </div>
-            <h3 className="text-lg font-bold font-heading text-theme-heading dark:text-brand-dark-heading">
-              Technical Editorial Archive
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-theme-body dark:text-brand-dark-body leading-relaxed max-w-lg mx-auto">
-              Our engineering team is actively authoring production-grade firmware deep-dives and system architecture case studies. Subscribe to our newsletter or connect with our editorial desk to receive technical updates.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button href="/contact?category=General" size="sm" variant="secondary">
-                <span>Contact Editorial Desk</span>
-                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
+                        <div className="px-6 py-4 border-t border-theme-border text-xs font-medium text-theme-link flex items-center justify-between">
+                          <span>Read Article</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {resources.length > 0 && (
+                <div className="space-y-8 pt-8 border-t border-theme-border">
+                  <h2 className="text-2xl sm:text-3xl font-bold font-heading text-theme-heading">
+                    Learning Resources &amp; Downloads
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {resources.map((res) => (
+                      <div
+                        key={res.id}
+                        className="rounded-2xl border border-theme-border bg-theme-surface p-6 flex flex-col justify-between gap-4"
+                      >
+                        <div className="space-y-2">
+                          {res.category && (
+                            <span className="text-[11px] font-mono uppercase tracking-wider text-theme-link">
+                              {res.category}
+                            </span>
+                          )}
+                          <h3 className="text-lg font-bold font-heading text-theme-heading">
+                            {res.title}
+                          </h3>
+                          {res.description && (
+                            <p className="text-sm text-theme-muted">{res.description}</p>
+                          )}
+                        </div>
+
+                        {(res.file_url || res.external_url) && (
+                          <div className="flex flex-wrap gap-3 pt-2">
+                            {res.file_url && (
+                              <a href={res.file_url} target="_blank" rel="noopener noreferrer">
+                                <Button size="sm" variant="outline" className="gap-1.5">
+                                  <FileText className="h-3.5 w-3.5" />
+                                  Download Resource
+                                </Button>
+                              </a>
+                            )}
+                            {res.external_url && (
+                              <a href={res.external_url} target="_blank" rel="noopener noreferrer">
+                                <Button size="sm" variant="outline" className="gap-1.5">
+                                  Open Link <ExternalLink className="h-3.5 w-3.5" />
+                                </Button>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </Container>
       </section>
     </div>

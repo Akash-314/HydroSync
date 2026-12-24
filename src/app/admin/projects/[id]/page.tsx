@@ -1,14 +1,13 @@
 import * as React from 'react';
 import { notFound } from 'next/navigation';
 import { ProjectEditor } from '@/components/admin/project-editor';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { ProjectRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchProject(id: string): Promise<ProjectRow | null> {
-  const client = getActiveServerClient();
-  if (!client) return null;
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -29,6 +28,7 @@ export default async function EditProjectPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminOrRedirect(`/admin/projects/${id}`);
   const project = await fetchProject(id);
 
   if (!project) {

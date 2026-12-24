@@ -2,14 +2,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import { BookOpen, PlusCircle, Edit3, Eye, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { BlogPostRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchAdminBlog(): Promise<BlogPostRow[]> {
-  const client = getActiveServerClient();
-  if (!client) return [];
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -24,6 +23,7 @@ async function fetchAdminBlog(): Promise<BlogPostRow[]> {
 }
 
 export default async function AdminBlogPage() {
+  await requireAdminOrRedirect('/admin/blog');
   const posts = await fetchAdminBlog();
 
   return (
@@ -78,7 +78,7 @@ export default async function AdminBlogPage() {
                           {post.title}
                         </span>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-theme-bg border border-theme-border text-brand-primary">
+                          <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-theme-bg border border-theme-border text-theme-link">
                             {post.category}
                           </span>
                           <span className="text-[11px] text-theme-muted font-mono">
@@ -89,11 +89,11 @@ export default async function AdminBlogPage() {
                     </td>
 
                     <td className="py-3.5 px-4 text-theme-muted">
-                      {post.author_name}
+                      {post.author_name || '—'}
                     </td>
 
                     <td className="py-3.5 px-4 text-theme-muted font-mono">
-                      {post.read_time_minutes} min read
+                      {post.read_time_minutes ? `${post.read_time_minutes} min` : '—'}
                     </td>
 
                     <td className="py-3.5 px-4">

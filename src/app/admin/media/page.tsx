@@ -171,7 +171,7 @@ export default function AdminMediaPage() {
               }`}
             >
               <div className="flex items-center gap-2">
-                <Folder className={`h-4 w-4 ${isActive ? 'text-brand-primary' : 'text-theme-muted'}`} />
+                <Folder className={`h-4 w-4 ${isActive ? 'text-theme-link' : 'text-theme-muted'}`} />
                 <span className="text-xs font-bold font-heading text-theme-heading">
                   {b.label}
                 </span>
@@ -190,7 +190,7 @@ export default function AdminMediaPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter files in current bucket..."
-          className="w-full pl-9 pr-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+          className="w-full pl-9 pr-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
         />
       </div>
 
@@ -214,7 +214,7 @@ export default function AdminMediaPage() {
             return (
               <div
                 key={file.id || file.path}
-                className="group relative rounded-xl border border-theme-border bg-theme-surface overflow-hidden shadow-xs hover:border-brand-primary/50 transition-all flex flex-col"
+                className="group relative rounded-xl border border-theme-border bg-theme-surface overflow-hidden shadow-xs hover:border-theme-link/50 transition-all flex flex-col"
               >
                 {/* Thumbnail / Icon */}
                 <div className="aspect-square bg-theme-bg relative flex items-center justify-center overflow-hidden">
@@ -233,7 +233,7 @@ export default function AdminMediaPage() {
                   )}
 
                   {/* Actions overlay */}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
+                  <div className="absolute inset-0 bg-[#07152B]/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
                     {file.url && (
                       <button
                         onClick={() => copyToClipboard(file.url, file.path)}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import { optStr, optNum, optArr, optDate, sanitizeTeamVisibility, normalizeStatus, validatePublishRequirements } from '@/lib/cms/validators';
 
 export async function GET() {
   const auth = await verifyAdminSession();
@@ -9,16 +9,14 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, team: [] });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
       .from('team_members')
       .select('*')
-      .order('display_order', { ascending: true });
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: false });
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
@@ -32,40 +30,42 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await verifyAdminSession(['owner', 'super_admin', 'manager']);
+  const auth = await verifyAdminSession(['owner', 'super_admin', 'manager', 'content_editor']);
   if (!auth.authenticated || !auth.adminUser) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
-    const {
-      full_name,
-      role,
-      department,
-      bio,
-      avatar_url,
-      linkedin_url,
-      display_order,
-      is_active,
-    } = body;
+    const status = normalizeStatus(body.status, Boolean(body.is_active));
+    const valError = validatePublishRequirements('team', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
 
     const { data, error } = await client
       .from('team_members')
       .insert({
-        full_name: full_name.trim(),
-        role: role.trim(),
-        department: department || 'Engineering',
-        bio: bio || null,
-        avatar_url: avatar_url || null,
-        linkedin_url: linkedin_url || null,
-        display_order: Number(display_order) || 0,
-        is_active: is_active ?? true,
+        full_name: optStr(body.full_name)!,
+        role: optStr(body.role),
+        department: optStr(body.department),
+        bio: optStr(body.bio),
+        avatar_url: optStr(body.avatar_url),
+        linkedin_url: optStr(body.linkedin_url),
+        email: optStr(body.email),
+        phone: optStr(body.phone),
+        joining_date: optDate(body.joining_date),
+        address: optStr(body.address),
+        field_visibility: sanitizeTeamVisibility(body.field_visibility),
+        skills: optArr(body.skills),
+        social_links: body.social_links && typeof body.social_links === 'object' ? body.social_links : {},
+        display_order: optNum(body.display_order) ?? 0,
+        status,
+        is_active: status === 'published',
+        created_by: auth.adminUser.id,
+        updated_by: auth.adminUser.id,
       })
       .select()
       .single();
@@ -76,10 +76,11 @@ export async function POST(req: NextRequest) {
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'create',
       resourceType: 'team_member',
       resourceId: data.id,
-      details: { full_name: data.full_name, role: data.role },
+      details: { full_name: data.full_name, role: data.role, status },
     });
 
     try {
@@ -93,4 +94,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

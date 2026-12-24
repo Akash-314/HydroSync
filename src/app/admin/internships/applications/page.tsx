@@ -3,43 +3,58 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Users2,
   Search,
-  Filter,
   Download,
   FileText,
-  Clock,
-  CheckCircle2,
-  XCircle,
   Eye,
   ExternalLink,
-  MessageSquare,
-  ShieldCheck,
   Building,
   Mail,
   Phone,
-  ArrowUpDown,
+  Clock,
+  CheckCircle2,
+  UserCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { InternshipApplicationRow } from '@/lib/supabase/types';
+import { Select } from '@/components/ui/select';
+import type {
+  ApplicationStatusHistoryRow,
+  InternshipApplicationRow,
+  InternshipBatchRow,
+  InternshipCycleRow,
+  InternshipEnrollmentRow,
+  InternshipProgramRow,
+} from '@/lib/supabase/types';
 
 const PIPELINE_STAGES = [
   { key: 'all', label: 'All Candidates' },
-  { key: 'pending', label: 'New / Pending', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
-  { key: 'under_review', label: 'Under Review', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-  { key: 'shortlisted', label: 'Shortlisted', color: 'bg-purple-500/10 text-purple-600 border-purple-500/20' },
-  { key: 'accepted', label: 'Selected / Accepted', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' },
-  { key: 'rejected', label: 'Rejected', color: 'bg-rose-500/10 text-rose-600 border-rose-500/20' },
+  { key: 'pending', label: 'New / Pending' },
+  { key: 'under_review', label: 'Under Review' },
+  { key: 'shortlisted', label: 'Shortlisted' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'rejected', label: 'Rejected' },
 ];
 
 export default function InternshipApplicationsPipelinePage() {
   const [applications, setApplications] = React.useState<InternshipApplicationRow[]>([]);
+  const [cycles, setCycles] = React.useState<InternshipCycleRow[]>([]);
+  const [programs, setPrograms] = React.useState<InternshipProgramRow[]>([]);
+  const [batches, setBatches] = React.useState<InternshipBatchRow[]>([]);
+  const [enrollments, setEnrollments] = React.useState<InternshipEnrollmentRow[]>([]);
+
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState('');
   const [selectedStage, setSelectedStage] = React.useState('all');
   const [selectedApp, setSelectedApp] = React.useState<InternshipApplicationRow | null>(null);
   const [updatingStatus, setUpdatingStatus] = React.useState(false);
   const [internalNotes, setInternalNotes] = React.useState('');
+  const [assignCycleId, setAssignCycleId] = React.useState('');
+  const [assignProgramId, setAssignProgramId] = React.useState('');
+  const [assignBatchId, setAssignBatchId] = React.useState('');
+  const [statusHistory, setStatusHistory] = React.useState<ApplicationStatusHistoryRow[]>([]);
+  const [modalEnrollment, setModalEnrollment] = React.useState<InternshipEnrollmentRow | null>(null);
+  const [actionBanner, setActionBanner] = React.useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
   const [signedResumeUrl, setSignedResumeUrl] = React.useState<string | null>(null);
   const [resumeLoading, setResumeLoading] = React.useState(false);
 
@@ -54,6 +69,10 @@ export default function InternshipApplicationsPipelinePage() {
       const data = await res.json();
       if (data.success) {
         setApplications(data.applications || []);
+        setCycles(data.cycles || []);
+        setPrograms(data.programs || []);
+        setBatches(data.batches || []);
+        setEnrollments(data.enrollments || []);
       }
     } catch (err) {
       console.error('Error fetching applications:', err);
@@ -68,15 +87,41 @@ export default function InternshipApplicationsPipelinePage() {
 
   const handleOpenModal = async (app: InternshipApplicationRow) => {
     setSelectedApp(app);
+    setActionBanner(null);
     setInternalNotes((app.metadata as any)?.internal_notes || '');
     setSignedResumeUrl(null);
+    setStatusHistory([]);
+    setModalEnrollment(null);
 
-    // If resume is stored, request signed URL
-    if (app.resume_url && !app.resume_url.startsWith('http')) {
+    const matchedProgram =
+      programs.find((p) => p.id === app.program_id) ||
+      programs.find(
+        (p) => p.title.toLowerCase().trim() === (app.preferred_program || '').toLowerCase().trim()
+      ) ||
+      null;
+
+    setAssignProgramId(app.program_id || matchedProgram?.id || '');
+    setAssignCycleId(app.cycle_id || matchedProgram?.cycle_id || '');
+    setAssignBatchId(app.batch_id || '');
+
+    // Load status history + enrollment status
+    fetch(`/api/admin/internships/applications?historyFor=${encodeURIComponent(app.id)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) {
+          setStatusHistory(d.history || []);
+          setModalEnrollment(d.enrollment || null);
+        }
+      })
+      .catch(() => {});
+
+    // Private resume signed URL
+    const resumeTarget = app.resume_storage_path || app.resume_url;
+    if (resumeTarget && !resumeTarget.startsWith('http')) {
       setResumeLoading(true);
       try {
         const res = await fetch(
-          `/api/admin/internships/applications?resumePath=${encodeURIComponent(app.resume_url)}`
+          `/api/admin/internships/applications?resumePath=${encodeURIComponent(resumeTarget)}`
         );
         const data = await res.json();
         if (data.success && data.signedUrl) {
@@ -87,14 +132,15 @@ export default function InternshipApplicationsPipelinePage() {
       } finally {
         setResumeLoading(false);
       }
-    } else if (app.resume_url && app.resume_url.startsWith('http')) {
-      setSignedResumeUrl(app.resume_url);
+    } else if (resumeTarget && resumeTarget.startsWith('http')) {
+      setSignedResumeUrl(resumeTarget);
     }
   };
 
-  const handleUpdateStatus = async (newStatus: string) => {
+  const handleUpdateStatus = async (newStatus: string, activateEnrollment = true) => {
     if (!selectedApp) return;
     setUpdatingStatus(true);
+    setActionBanner(null);
     try {
       const res = await fetch('/api/admin/internships/applications', {
         method: 'PATCH',
@@ -103,19 +149,55 @@ export default function InternshipApplicationsPipelinePage() {
           id: selectedApp.id,
           newStatus,
           notes: internalNotes,
+          cycle_id: assignCycleId || null,
+          program_id: assignProgramId || null,
+          batch_id: assignBatchId || null,
+          activateEnrollment,
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        setSelectedApp({ ...selectedApp, status: newStatus as any });
-        fetchApplications();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to update application');
       }
-    } catch (err) {
-      console.error('Failed to update status:', err);
+
+      setSelectedApp(data.application || { ...selectedApp, status: newStatus as any });
+      if (data.internshipEnrollment) {
+        setModalEnrollment(data.internshipEnrollment);
+      }
+      setActionBanner({
+        text: data.message || `Updated to ${newStatus}`,
+        type: data.message?.includes('cannot be activated') ? 'error' : 'success',
+      });
+
+      const histRes = await fetch(
+        `/api/admin/internships/applications?historyFor=${encodeURIComponent(selectedApp.id)}`
+      );
+      const histData = await histRes.json();
+      if (histData.success) setStatusHistory(histData.history || []);
+
+      fetchApplications();
+    } catch (err: unknown) {
+      setActionBanner({
+        text: err instanceof Error ? err.message : 'Status update failed',
+        type: 'error',
+      });
     } finally {
       setUpdatingStatus(false);
     }
   };
+
+  const resolveCycleName = (id: string | null | undefined) =>
+    id ? cycles.find((c) => c.id === id)?.name || null : null;
+  const resolveBatchName = (id: string | null | undefined) =>
+    id ? batches.find((b) => b.id === id)?.batch_name || null : null;
+
+  const filteredModalBatches = React.useMemo(() => {
+    return batches.filter((b) => {
+      const progMatch = !assignProgramId || b.program_id === assignProgramId;
+      const cycleMatch = !assignCycleId || !b.cycle_id || b.cycle_id === assignCycleId;
+      return progMatch && cycleMatch;
+    });
+  }, [batches, assignProgramId, assignCycleId]);
 
   const exportToCSV = () => {
     if (applications.length === 0) return;
@@ -127,31 +209,39 @@ export default function InternshipApplicationsPipelinePage() {
       'College',
       'Branch',
       'Year of Study',
-      'Program',
+      'Preferred Program',
       'Mode',
+      'Assigned Cycle',
+      'Assigned Batch',
       'Status',
+      'Enrolled',
       'Applied Date',
     ];
-    const rows = applications.map((a) => [
-      a.application_id,
-      `"${a.full_name}"`,
-      a.email,
-      a.phone,
-      `"${a.college}"`,
-      `"${a.branch}"`,
-      a.year_of_study,
-      `"${a.preferred_program}"`,
-      a.preferred_mode,
-      a.status,
-      new Date(a.created_at).toISOString().slice(0, 10),
-    ]);
+    const rows = applications.map((a) => {
+      const enr = enrollments.find((e) => e.application_id === a.id);
+      return [
+        a.application_id,
+        `"${(a.full_name || '').replace(/"/g, '""')}"`,
+        a.email,
+        a.phone,
+        `"${(a.college || '').replace(/"/g, '""')}"`,
+        `"${(a.branch || '').replace(/"/g, '""')}"`,
+        a.year_of_study,
+        `"${(a.preferred_program || '').replace(/"/g, '""')}"`,
+        a.preferred_mode,
+        `"${resolveCycleName(a.cycle_id) || ''}"`,
+        `"${resolveBatchName(a.batch_id) || ''}"`,
+        a.status,
+        enr ? enr.status : 'not_enrolled',
+        new Date(a.created_at).toISOString().slice(0, 10),
+      ];
+    });
 
     const csvContent =
       'data:text/csv;charset=utf-8,' +
       [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', encodeURI(csvContent));
     link.setAttribute('download', `HydroSync_Internship_Applicants_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -164,17 +254,17 @@ export default function InternshipApplicationsPipelinePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme-border">
         <div>
           <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-secondary">
-            Nexonix Reflexo Candidate Pipeline
+            Internship Candidate Pipeline
           </span>
           <h1 className="text-2xl font-bold font-heading text-theme-heading tracking-tight mt-0.5">
             Internship Applications ({applications.length})
           </h1>
           <p className="text-xs text-theme-muted mt-1">
-            Review applicant profiles, inspect resumes, transition pipeline statuses, and export reports.
+            Review candidates, shortlist, assign to a seasonal cycle/program/batch, and create active enrollments only upon acceptance.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={exportToCSV}
             variant="outline"
@@ -186,6 +276,12 @@ export default function InternshipApplicationsPipelinePage() {
             <span>Export CSV</span>
           </Button>
 
+          <Link href="/admin/internships/cycles">
+            <Button size="sm" variant="outline" className="text-xs">
+              Cycles
+            </Button>
+          </Link>
+
           <Link href="/admin/internships">
             <Button size="sm" variant="ghost" className="text-xs">
               Programs Catalog &rarr;
@@ -196,7 +292,6 @@ export default function InternshipApplicationsPipelinePage() {
 
       {/* Stage Filter Tabs & Search */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Stage Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           {PIPELINE_STAGES.map((stage) => {
             const isSelected = selectedStage === stage.key;
@@ -207,7 +302,7 @@ export default function InternshipApplicationsPipelinePage() {
                 onClick={() => setSelectedStage(stage.key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors border ${
                   isSelected
-                    ? 'bg-brand-primary/10 text-brand-primary dark:bg-brand-midnight-azure/20 dark:text-brand-midnight-azure border-brand-primary/30'
+                    ? 'bg-theme-link/10 text-theme-link border-brand-primary/30'
                     : 'bg-theme-surface text-theme-muted hover:text-theme-heading border-theme-border'
                 }`}
               >
@@ -217,7 +312,6 @@ export default function InternshipApplicationsPipelinePage() {
           })}
         </div>
 
-        {/* Search Bar */}
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-theme-muted" />
           <input
@@ -238,7 +332,7 @@ export default function InternshipApplicationsPipelinePage() {
               <tr>
                 <th className="py-3 px-4">Tracking ID &amp; Candidate</th>
                 <th className="py-3 px-4">College &amp; Branch</th>
-                <th className="py-3 px-4">Program Track</th>
+                <th className="py-3 px-4">Program / Cycle / Batch</th>
                 <th className="py-3 px-4">Mode</th>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-4">Status</th>
@@ -259,86 +353,102 @@ export default function InternshipApplicationsPipelinePage() {
                   </td>
                 </tr>
               ) : (
-                applications.map((app) => (
-                  <tr
-                    key={app.id}
-                    className="hover:bg-theme-bg/50 transition-colors group cursor-pointer"
-                    onClick={() => handleOpenModal(app)}
-                  >
-                    <td className="py-3.5 px-4">
-                      <div>
-                        <span className="font-mono text-[10px] text-brand-secondary block font-bold">
-                          {app.application_id}
-                        </span>
-                        <span className="font-bold text-theme-heading text-sm block mt-0.5">
-                          {app.full_name}
-                        </span>
-                        <span className="text-[11px] text-theme-muted block">{app.email}</span>
-                      </div>
-                    </td>
+                applications.map((app) => {
+                  const enr = enrollments.find((e) => e.application_id === app.id);
+                  const cycleName = resolveCycleName(app.cycle_id);
+                  const batchName = resolveBatchName(app.batch_id);
+                  return (
+                    <tr
+                      key={app.id}
+                      className="hover:bg-theme-bg/50 transition-colors group cursor-pointer"
+                      onClick={() => handleOpenModal(app)}
+                    >
+                      <td className="py-3.5 px-4">
+                        <div>
+                          <span className="font-mono text-[10px] text-brand-secondary block font-bold">
+                            {app.application_id}
+                          </span>
+                          <span className="font-bold text-theme-heading text-sm block mt-0.5">
+                            {app.full_name}
+                          </span>
+                          <span className="text-[11px] text-theme-muted block">{app.email}</span>
+                        </div>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-theme-body">
-                      <div>
+                      <td className="py-3.5 px-4 text-theme-body">
+                        <div>
+                          <span className="font-semibold text-theme-heading block">{app.college}</span>
+                          <span className="text-[11px] text-theme-muted">
+                            {app.branch} ({app.year_of_study})
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4">
                         <span className="font-semibold text-theme-heading block">
-                          {app.college}
+                          {app.preferred_program}
                         </span>
-                        <span className="text-[11px] text-theme-muted">
-                          {app.branch} ({app.year_of_study})
+                        {(cycleName || batchName) && (
+                          <span className="text-[11px] font-mono text-theme-link block mt-0.5">
+                            {[cycleName, batchName].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-theme-muted">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-bg border border-theme-border">
+                          {app.preferred_mode}
                         </span>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="py-3.5 px-4 font-semibold text-theme-heading">
-                      {app.preferred_program}
-                    </td>
+                      <td className="py-3.5 px-4 text-theme-muted text-[11px]">
+                        {new Date(app.created_at).toLocaleDateString('en-IN', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </td>
 
-                    <td className="py-3.5 px-4 text-theme-muted">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-bg border border-theme-border">
-                        {app.preferred_mode}
-                      </span>
-                    </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-col gap-1 items-start">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-theme-bg border border-theme-border text-theme-body">
+                            {app.status}
+                          </span>
+                          {enr && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                              <UserCheck className="h-3 w-3" /> Enrolled ({enr.status})
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-theme-muted text-[11px]">
-                      {new Date(app.created_at).toLocaleDateString('en-IN', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-theme-bg border border-theme-border text-theme-body">
-                        {app.status}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4 text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-[11px] gap-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenModal(app);
-                        }}
-                      >
-                        <Eye className="h-3 w-3" />
-                        <span>Review</span>
-                      </Button>
-                    </td>
-                  </tr>
-                ))
+                      <td className="py-3.5 px-4 text-right">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[11px] gap-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenModal(app);
+                          }}
+                        >
+                          <Eye className="h-3 w-3" />
+                          <span>Review</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Candidate Review Modal */}
+      {/* Candidate Review & Cycle/Batch Assignment Modal */}
       {selectedApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-2xl space-y-6">
-            {/* Modal Header */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07152B]/75">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-md space-y-5">
             <div className="flex items-start justify-between pb-4 border-b border-theme-border">
               <div>
                 <span className="font-mono text-xs font-bold text-brand-secondary">
@@ -359,13 +469,27 @@ export default function InternshipApplicationsPipelinePage() {
               <button
                 type="button"
                 onClick={() => setSelectedApp(null)}
-                className="p-1.5 text-theme-muted hover:text-theme-heading rounded-lg"
+                className="p-1.5 text-theme-muted hover:text-theme-heading rounded-lg text-lg"
               >
                 &times;
               </button>
             </div>
 
-            {/* Applicant Details Grid */}
+            {actionBanner && (
+              <div className={actionBanner.type === 'success' ? 'ds-alert-success' : 'ds-alert-error'}>
+                {actionBanner.text}
+              </div>
+            )}
+
+            {modalEnrollment && (
+              <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>
+                  Active Internship Enrollment linked (<strong className="capitalize">{modalEnrollment.status}</strong>).
+                </span>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="p-3.5 rounded-xl bg-theme-bg/60 border border-theme-border space-y-1">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-theme-muted block">
@@ -394,15 +518,14 @@ export default function InternshipApplicationsPipelinePage() {
                   <span>{selectedApp.college}</span>
                 </div>
                 <p className="text-theme-muted">
-                  {selectedApp.branch} &bull; Year {selectedApp.year_of_study}
+                  {selectedApp.branch} &bull; {selectedApp.year_of_study}
                 </p>
               </div>
             </div>
 
-            {/* Program Track Selection */}
-            <div className="p-3.5 rounded-xl bg-brand-light-bg/40 dark:bg-brand-dark-surface border border-theme-border space-y-2 text-xs">
+            <div className="p-3.5 rounded-xl bg-theme-bg/60 border border-theme-border space-y-2 text-xs">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-theme-muted block">
-                Applied Program Track &amp; Mode
+                Submitted Track &amp; Preference
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-theme-heading text-sm">
@@ -413,32 +536,92 @@ export default function InternshipApplicationsPipelinePage() {
                 </span>
               </div>
               {selectedApp.additional_message && (
-                <div className="mt-2 pt-2 border-t border-theme-border/60">
-                  <span className="text-[10px] font-semibold uppercase text-theme-muted block">
-                    Applicant Cover Note:
-                  </span>
-                  <p className="text-theme-body italic mt-1 leading-relaxed">
-                    &ldquo;{selectedApp.additional_message}&rdquo;
-                  </p>
-                </div>
+                <p className="text-theme-body italic mt-1 leading-relaxed pt-2 border-t border-theme-border/60">
+                  &ldquo;{selectedApp.additional_message}&rdquo;
+                </p>
               )}
             </div>
 
-            {/* Resume / Portfolio Attachment */}
+            {/* Assign Cycle, Program & Batch for Acceptance */}
+            <div className="p-4 rounded-xl border border-theme-border bg-theme-bg space-y-3">
+              <span className="text-xs font-bold text-theme-heading block">
+                Cycle, Program &amp; Batch Assignment
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] text-theme-muted mb-1">Seasonal Cycle</label>
+                  <Select
+                    value={assignCycleId}
+                    onChange={(e) => {
+                      setAssignCycleId(e.target.value);
+                      setAssignBatchId('');
+                    }}
+                    className="h-8 text-xs"
+                  >
+                    <option value="">Select cycle...</option>
+                    {cycles.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-theme-muted mb-1">Internship Program</label>
+                  <Select
+                    value={assignProgramId}
+                    onChange={(e) => {
+                      setAssignProgramId(e.target.value);
+                      setAssignBatchId('');
+                    }}
+                    className="h-8 text-xs"
+                  >
+                    <option value="">Select program...</option>
+                    {programs.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-theme-muted mb-1">Assigned Batch</label>
+                  <Select
+                    value={assignBatchId}
+                    onChange={(e) => setAssignBatchId(e.target.value)}
+                    className="h-8 text-xs"
+                  >
+                    <option value="">Select batch (optional)...</option>
+                    {filteredModalBatches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.batch_name || 'Batch'}
+                        {b.start_date ? ` (${b.start_date})` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            {/* Private Resume / Portfolio Signed Preview */}
             <div className="p-3.5 rounded-xl border border-theme-border bg-theme-surface flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <FileText className="h-5 w-5 text-brand-secondary" />
                 <div>
                   <span className="text-xs font-bold text-theme-heading block">
-                    Resume / Portfolio Document
+                    Private Resume / Portfolio Document
                   </span>
                   <span className="text-[11px] text-theme-muted">
-                    {selectedApp.resume_url ? 'Attached file available' : 'No document submitted'}
+                    {selectedApp.resume_storage_path || selectedApp.resume_url
+                      ? 'Stored privately (time-limited signed access)'
+                      : 'No document submitted'}
                   </span>
                 </div>
               </div>
 
-              {selectedApp.resume_url && (
+              {(selectedApp.resume_storage_path || selectedApp.resume_url) && (
                 <div>
                   {resumeLoading ? (
                     <span className="text-xs text-theme-muted">Generating signed link...</span>
@@ -449,7 +632,7 @@ export default function InternshipApplicationsPipelinePage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-secondary text-white hover:bg-brand-secondary/90 transition-colors"
                     >
-                      <span>Secure Preview</span>
+                      <span>Secure Signed URL</span>
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   ) : (
@@ -462,46 +645,94 @@ export default function InternshipApplicationsPipelinePage() {
             {/* Internal Manager Notes */}
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-theme-heading uppercase tracking-wider">
-                Private Evaluation Notes (Internal Only)
+                Evaluation Notes (Internal Only)
               </label>
               <textarea
-                rows={3}
+                rows={2}
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
-                placeholder="Interview observations, test-bench scores, eligibility remarks..."
-                className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-bg text-xs text-theme-heading focus:outline-none focus:ring-1 focus:ring-brand-secondary"
+                placeholder="Interview notes, portfolio remarks, or batch instructions..."
+                className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-bg text-xs text-theme-heading"
               />
             </div>
 
-            {/* Pipeline Status Action Buttons */}
+            {/* Pipeline Actions */}
             <div className="space-y-2 pt-2 border-t border-theme-border">
               <span className="text-xs font-semibold text-theme-heading uppercase tracking-wider block">
-                Update Candidate Pipeline Status:
+                Candidate Actions:
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { status: 'under_review', label: 'Mark Under Review', variant: 'outline' },
-                  { status: 'shortlisted', label: 'Shortlist Candidate', variant: 'outline' },
-                  { status: 'accepted', label: 'Select / Offer', variant: 'default' },
-                  { status: 'rejected', label: 'Reject', variant: 'destructive' },
-                ].map((btn) => (
-                  <Button
-                    key={btn.status}
-                    size="sm"
-                    variant={btn.variant as any}
-                    disabled={updatingStatus || selectedApp.status === btn.status}
-                    onClick={() => handleUpdateStatus(btn.status)}
-                    className="text-xs"
-                  >
-                    {btn.label}
-                  </Button>
-                ))}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={updatingStatus}
+                  onClick={() => handleUpdateStatus('under_review', false)}
+                  className="text-xs"
+                >
+                  Mark Under Review
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={updatingStatus}
+                  onClick={() => handleUpdateStatus('shortlisted', false)}
+                  className="text-xs"
+                >
+                  Shortlist
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={updatingStatus}
+                  onClick={() => handleUpdateStatus('accepted', true)}
+                  className="text-xs"
+                >
+                  {selectedApp.status === 'accepted'
+                    ? 'Assign Batch & Activate Enrollment'
+                    : 'Accept & Enroll Intern'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={updatingStatus}
+                  onClick={() => handleUpdateStatus('rejected', false)}
+                  className="text-xs"
+                >
+                  Reject
+                </Button>
               </div>
             </div>
+
+            {/* Status History Timeline */}
+            {statusHistory.length > 0 && (
+              <div className="pt-3 border-t border-theme-border space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-theme-heading">
+                  <Clock className="h-3.5 w-3.5 text-theme-link" />
+                  <span>Application Status History ({statusHistory.length})</span>
+                </div>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                  {statusHistory.map((h) => (
+                    <div
+                      key={h.id}
+                      className="p-2.5 rounded-lg bg-theme-bg border border-theme-border text-[11px] flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span>
+                        <strong className="text-theme-heading capitalize">{h.old_status}</strong> &rarr;{' '}
+                        <strong className="text-theme-link capitalize">{h.new_status}</strong>
+                        {h.changed_by_email ? ` (${h.changed_by_email})` : ''}
+                        {h.notes ? ` · ${h.notes}` : ''}
+                      </span>
+                      <span className="font-mono text-theme-muted">
+                        {new Date(h.created_at).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
     </div>
   );
 }
-

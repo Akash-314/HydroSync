@@ -43,17 +43,15 @@ export function Modal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
     >
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-brand-dark-bg/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-[#07152B]/75 transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Modal Surface */}
       <div
         className={cn(
-          'relative w-full max-w-lg rounded-xl border border-theme-border bg-theme-surface p-6 shadow-2xl transition-all duration-200 z-10',
+          'relative w-full max-w-lg rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-7 shadow-md z-10 max-h-[90vh] overflow-y-auto',
           className
         )}
       >
@@ -68,14 +66,8 @@ export function Modal({
 
         {(title || description) && (
           <div className="mb-4 pr-8">
-            {title && (
-              <h2 className="text-xl font-bold font-heading text-theme-heading">
-                {title}
-              </h2>
-            )}
-            {description && (
-              <p className="mt-1 text-sm text-theme-body">{description}</p>
-            )}
+            {title && <h2 className="ds-card-title">{title}</h2>}
+            {description && <p className="mt-1 ds-support">{description}</p>}
           </div>
         )}
 
@@ -84,4 +76,3 @@ export function Modal({
     </div>
   );
 }
-

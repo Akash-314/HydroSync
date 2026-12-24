@@ -1,14 +1,13 @@
 import * as React from 'react';
 import { notFound } from 'next/navigation';
 import { EventEditor } from '@/components/admin/event-editor';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { EventRow, EventRegistrationRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchEventData(id: string): Promise<{ event: EventRow; registrations: EventRegistrationRow[] } | null> {
-  const client = getActiveServerClient();
-  if (!client) return null;
+  const client = await getAdminDbClient();
 
   try {
     const { data: event, error } = await client
@@ -40,6 +39,7 @@ export default async function EditEventPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminOrRedirect(`/admin/events/${id}`);
   const data = await fetchEventData(id);
 
   if (!data) {

@@ -1,57 +1,93 @@
 import type { Metadata } from 'next';
+import { ExternalLink } from 'lucide-react';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { SectionHeader } from '@/components/shared/section-header';
-import { Button } from '@/components/ui/button';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import { getPageContentMap, getActivePartners } from '@/lib/supabase/services/catalog';
 
 export const metadata: Metadata = {
-  title: 'Academic & Industry Partners',
-  description: 'University tie-ups, school networks, and technology alliances collaborating with HydroSync Innovations LLP.',
+  title: 'Partners',
+  description:
+    'Published institutional, academic, and industry collaborators of HydroSync Innovations LLP.',
 };
 
-export default function PartnersPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function PartnersPage() {
+  const [pageMap, res] = await Promise.all([
+    getPageContentMap('partners'),
+    getActivePartners(),
+  ]);
+
+  const hero = pageMap['hero'];
+  const partners = res.data || [];
+
   return (
     <div>
       <PageHero
-        eyebrow="Alliances"
-        title="Institutional &amp; Industry Partners"
-        subtitle="Collaborating with progressive engineering colleges, school networks, and industrial hardware innovators."
-        breadcrumbs={[{ label: 'Partners' }]}
-        actions={
-          <Button href="/contact?subject=Partnership%20Enquiry" variant="primary">
-            Become an Academic Partner
-          </Button>
+        eyebrow="Collaborations"
+        title={hero?.title || 'Partners & Alliances'}
+        subtitle={
+          hero?.subtitle ||
+          'Verified schools, colleges, and technology organizations collaborating with HydroSync Innovations LLP.'
         }
+        breadcrumbs={[{ label: 'Partners' }]}
       />
 
-      <section className="py-16 md:py-20">
+      <section className="py-14 sm:py-16 lg:py-24">
         <Container>
-          <SectionHeader
-            eyebrow="Our Collaboration Network"
-            title="Active Educational &amp; Technical Alliances"
-            subtitle="Engaging through formal MoUs, student hardware sponsorships, and joint curriculum development."
-          />
+          {partners.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="Partner Directory"
+              title="No Partner Organizations Listed Yet"
+              description="Approved institutional MoUs and industry partner profiles will appear here once published."
+              ctaLabel="Explore Institutional Collaborations"
+              ctaHref="/for-colleges"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {partners.map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    {p.logo_url && (
+                      <div className="h-14 flex items-center">
+                        <img
+                          src={p.logo_url}
+                          alt={p.name}
+                          className="max-h-12 w-auto object-contain"
+                        />
+                      </div>
+                    )}
+                    {p.partner_type && (
+                      <span className="inline-block text-[11px] font-mono uppercase tracking-wider text-theme-link">
+                        {p.partner_type}
+                      </span>
+                    )}
+                    <h2 className="text-lg font-bold font-heading text-theme-heading">{p.name}</h2>
+                    {p.description && (
+                      <p className="text-xs text-theme-muted leading-relaxed">{p.description}</p>
+                    )}
+                  </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface text-center">
-              <span className="font-mono text-xs font-bold text-brand-secondary">ALLIANCE CATEGORY 01</span>
-              <h3 className="text-base font-bold font-heading text-theme-heading mt-2">Autonomous Engineering Colleges</h3>
-              <p className="text-xs text-theme-muted mt-2">Centers of Excellence, hands-on faculty training, and student semester project credits.</p>
+                  {p.website && (
+                    <a
+                      href={p.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-link hover:underline pt-2 border-t border-theme-border"
+                    >
+                      Visit Partner <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              ))}
             </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface text-center">
-              <span className="font-mono text-xs font-bold text-brand-secondary">ALLIANCE CATEGORY 02</span>
-              <h3 className="text-base font-bold font-heading text-theme-heading mt-2">K-12 School Groups</h3>
-              <p className="text-xs text-theme-muted mt-2">Atal Tinkering Labs, robotics challenges, and experiential science education.</p>
-            </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface text-center">
-              <span className="font-mono text-xs font-bold text-brand-secondary">ALLIANCE CATEGORY 03</span>
-              <h3 className="text-base font-bold font-heading text-theme-heading mt-2">Industrial IoT Enterprises</h3>
-              <p className="text-xs text-theme-muted mt-2">Collaborative prototyping, firmware verification, and hardware talent recruitment pipelines.</p>
-            </div>
-          </div>
+          )}
         </Container>
       </section>
     </div>
   );
 }
-

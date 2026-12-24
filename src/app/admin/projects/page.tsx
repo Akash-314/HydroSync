@@ -2,14 +2,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Cpu, PlusCircle, Edit3, Eye, CheckCircle2, XCircle, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { ProjectRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchAdminProjects(): Promise<ProjectRow[]> {
-  const client = getActiveServerClient();
-  if (!client) return [];
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -24,6 +23,7 @@ async function fetchAdminProjects(): Promise<ProjectRow[]> {
 }
 
 export default async function AdminProjectsPage() {
+  await requireAdminOrRedirect('/admin/projects');
   const projects = await fetchAdminProjects();
 
   return (
@@ -82,7 +82,7 @@ export default async function AdminProjectsPage() {
                             <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
                           )}
                         </div>
-                        <span className="text-[11px] font-mono text-brand-primary">
+                        <span className="text-[11px] font-mono text-theme-link">
                           {proj.category}
                         </span>
                       </div>

@@ -56,7 +56,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <CardFooter>
           <Link
             href={project.href}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-secondary hover:text-brand-primary dark:text-brand-midnight-azure dark:hover:text-brand-midnight-gold transition-colors"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-secondary hover:text-theme-link dark:text-brand-midnight-azure dark:hover:text-brand-midnight-gold transition-colors"
           >
             <span>View Case Study Architecture</span>
             <ArrowUpRight className="h-3.5 w-3.5" />

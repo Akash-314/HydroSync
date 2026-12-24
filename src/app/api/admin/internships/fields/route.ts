@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
 
 export async function GET() {
   const auth = await verifyAdminSession(['owner', 'super_admin', 'manager', 'internship_manager']);
@@ -8,10 +8,7 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, fields: [] });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
@@ -36,10 +33,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
@@ -74,6 +68,8 @@ export async function POST(req: NextRequest) {
       details: { field_key, label },
     });
 
+    revalidatePath('/internships');
+    revalidatePath('/apply');
     return NextResponse.json({ success: true, field: data });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Server error';
@@ -87,10 +83,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
@@ -116,6 +109,8 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }
 
+    revalidatePath('/internships');
+    revalidatePath('/apply');
     return NextResponse.json({ success: true, field: data });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Server error';

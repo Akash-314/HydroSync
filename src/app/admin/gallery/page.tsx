@@ -1,21 +1,40 @@
 'use client';
 
 import * as React from 'react';
-import { Image as ImageIcon, Plus, Trash2, CheckCircle2, Eye, ExternalLink } from 'lucide-react';
+import {
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  EyeOff,
+  Film,
+  ExternalLink,
+  X,
+  FolderOpen,
+  Info,
+  Archive,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { GalleryItemRow } from '@/lib/supabase/types';
+import { FieldLabel, MediaUploadField, StatusAlert } from '@/components/admin/cms-ui';
+import { validateGoogleDriveUrl } from '@/lib/cms/validators';
+import type { ContentStatus, GalleryItemRow } from '@/lib/supabase/types';
 
 export default function AdminGalleryPage() {
   const [items, setItems] = React.useState<GalleryItemRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [selectedCategory, setSelectedCategory] = React.useState<string>('all');
+  const [message, setMessage] = React.useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // New item form state
-  const [showAddModal, setShowAddModal] = React.useState(false);
+  // Create / Edit modal state
+  const [showModal, setShowModal] = React.useState(false);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState('');
-  const [category, setCategory] = React.useState('Laboratory');
+  const [category, setCategory] = React.useState('');
   const [imageUrl, setImageUrl] = React.useState('');
+  const [destinationUrl, setDestinationUrl] = React.useState('');
+  const [videoUrl, setVideoUrl] = React.useState('');
   const [caption, setCaption] = React.useState('');
+  const [altText, setAltText] = React.useState('');
   const [displayOrder, setDisplayOrder] = React.useState(0);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -37,43 +56,93 @@ export default function AdminGalleryPage() {
     fetchItems();
   }, [fetchItems]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !imageUrl) return;
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setCategory('');
+    setImageUrl('');
+    setDestinationUrl('');
+    setVideoUrl('');
+    setCaption('');
+    setAltText('');
+    setDisplayOrder(0);
+    setShowModal(false);
+  };
+
+  const openEdit = (item: GalleryItemRow) => {
+    setEditingId(item.id);
+    setTitle(item.title);
+    setCategory(item.category || '');
+    setImageUrl(item.image_url || '');
+    setDestinationUrl(item.destination_url || '');
+    setVideoUrl(item.video_url || '');
+    setCaption(item.caption || '');
+    setAltText(item.alt_text || '');
+    setDisplayOrder(item.display_order || 0);
+    setShowModal(true);
+  };
+
+  const handleSave = async (targetStatus: ContentStatus) => {
+    if (!title.trim()) {
+      setMessage({ text: 'Title is required.', type: 'error' });
+      return;
+    }
+
+    const driveError = validateGoogleDriveUrl(destinationUrl);
+    if (driveError) {
+      setMessage({ text: driveError, type: 'error' });
+      return;
+    }
 
     setIsSubmitting(true);
+    setMessage(null);
     try {
-      const res = await fetch('/api/admin/gallery', {
-        method: 'POST',
+      const payload = {
+        title: title.trim(),
+        category: category.trim() || null,
+        image_url: imageUrl.trim() || null,
+        destination_url: destinationUrl.trim() || null,
+        video_url: videoUrl.trim() || null,
+        caption: caption.trim() || null,
+        alt_text: altText.trim() || null,
+        display_order: Number(displayOrder) || 0,
+        status: targetStatus,
+        is_published: targetStatus === 'published',
+      };
+
+      const url = editingId ? `/api/admin/gallery/${editingId}` : '/api/admin/gallery';
+      const method = editingId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          category,
-          image_url: imageUrl,
-          caption,
-          display_order: Number(displayOrder),
-          is_published: true,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (data.success) {
-        setTitle('');
-        setImageUrl('');
-        setCaption('');
-        setShowAddModal(false);
-        fetchItems();
-      } else {
-        alert(data.message || 'Error creating gallery item');
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Error saving gallery item');
       }
+
+      setMessage({
+        text:
+          targetStatus === 'published'
+            ? 'Gallery item published.'
+            : targetStatus === 'archived'
+              ? 'Gallery item archived.'
+              : 'Draft saved.',
+        type: 'success',
+      });
+      resetForm();
+      fetchItems();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error');
+      setMessage({ text: err instanceof Error ? err.message : 'Save error', type: 'error' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to remove this gallery image?')) return;
+    if (!confirm('Are you sure you want to permanently remove this gallery item?')) return;
     try {
       const res = await fetch(`/api/admin/gallery/${id}`, { method: 'DELETE' });
       const data = await res.json();
@@ -81,222 +150,312 @@ export default function AdminGalleryPage() {
         setItems((prev) => prev.filter((i) => i.id !== id));
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Delete failed');
+      setMessage({ text: err instanceof Error ? err.message : 'Delete failed', type: 'error' });
     }
   };
 
-  const categories = ['all', 'Laboratory', 'Workshops', 'Campus Sessions', 'Hardware Prototypes'];
-  const filteredItems = selectedCategory === 'all'
-    ? items
-    : items.filter((i) => i.category.toLowerCase() === selectedCategory.toLowerCase());
+  const dynamicCategories = Array.from(
+    new Set(items.map((i) => i.category).filter((c): c is string => Boolean(c)))
+  );
+  const filteredItems =
+    selectedCategory === 'all'
+      ? items
+      : items.filter((i) => (i.category || '').toLowerCase() === selectedCategory.toLowerCase());
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme-border">
         <div>
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-secondary">
-            Visual Media &amp; Campus Archive
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-theme-link">
+            Visual Media &amp; Drive Archives
           </span>
           <h1 className="text-2xl font-bold font-heading text-theme-heading tracking-tight mt-0.5">
-            Gallery Management ({items.length})
+            Gallery Manager ({items.length})
           </h1>
           <p className="text-xs text-theme-muted mt-1">
-            Curate workbench photos, oscilloscope measurements, and campus workshop photo archives.
+            Upload thumbnails to the `gallery` bucket and optionally connect shared Google Drive folders or media links.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <a href="/gallery" target="_blank" rel="noopener noreferrer">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-              <Eye className="h-3.5 w-3.5" />
-              <span>View Public Gallery</span>
-            </Button>
-          </a>
-          <Button onClick={() => setShowAddModal(true)} size="sm" className="gap-1.5 text-xs">
-            <Plus className="h-4 w-4" />
-            <span>Add Photo</span>
-          </Button>
-        </div>
+        <Button onClick={() => setShowModal(true)} className="gap-2 text-xs">
+          <Plus className="h-4 w-4" />
+          <span>Add Media Item</span>
+        </Button>
       </div>
 
-      {/* Category Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-theme-border pb-3 overflow-x-auto">
-        {categories.map((cat) => (
+      <StatusAlert message={message} />
+
+      {dynamicCategories.length > 0 && (
+        <div className="flex flex-wrap gap-2">
           <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-              selectedCategory === cat
-                ? 'bg-brand-primary text-white'
-                : 'text-theme-muted hover:text-theme-heading hover:bg-theme-bg'
+            type="button"
+            onClick={() => setSelectedCategory('all')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              selectedCategory === 'all'
+                ? 'bg-brand-primary text-white border-brand-primary'
+                : 'bg-theme-surface border-theme-border text-theme-muted hover:text-theme-heading'
             }`}
           >
-            {cat === 'all' ? 'All Images' : cat}
+            All ({items.length})
           </button>
-        ))}
-      </div>
-
-      {/* Gallery Grid */}
-      {loading ? (
-        <div className="py-16 text-center text-xs text-theme-muted">Loading gallery archive...</div>
-      ) : filteredItems.length === 0 ? (
-        <div className="py-16 text-center rounded-2xl border border-dashed border-theme-border p-8">
-          <ImageIcon className="h-10 w-10 text-theme-muted mx-auto mb-3 opacity-40" />
-          <h3 className="text-sm font-bold text-theme-heading">No gallery media in this category</h3>
-          <p className="text-xs text-theme-muted mt-1">
-            Click &ldquo;Add Photo&rdquo; to add laboratory photographs or workshop captures.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {filteredItems.map((item) => (
-            <div
-              key={item.id}
-              className="group relative rounded-xl border border-theme-border bg-theme-surface overflow-hidden shadow-xs hover:border-brand-primary/40 transition-all flex flex-col"
+          {dynamicCategories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                selectedCategory === cat
+                  ? 'bg-brand-primary text-white border-brand-primary'
+                  : 'bg-theme-surface border-theme-border text-theme-muted hover:text-theme-heading'
+              }`}
             >
-              <div className="relative aspect-video w-full bg-theme-bg overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.image_url}
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = 'none';
-                  }}
-                />
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-black/70 text-white backdrop-blur-xs">
-                  {item.category}
-                </span>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-600/80 text-white opacity-0 group-hover:opacity-100 hover:bg-red-700 transition-all"
-                  title="Delete image"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <div className="p-3 flex-1 flex flex-col justify-between">
-                <div>
-                  <h4 className="text-xs font-bold text-theme-heading line-clamp-1">{item.title}</h4>
-                  {item.caption && (
-                    <p className="text-[11px] text-theme-muted line-clamp-2 mt-1">{item.caption}</p>
-                  )}
-                </div>
-
-                <div className="pt-2 mt-2 border-t border-theme-border/60 flex items-center justify-between text-[10px] text-theme-muted font-mono">
-                  <span>Order: #{item.display_order}</span>
-                  <a
-                    href={item.image_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-brand-primary inline-flex items-center gap-0.5"
-                  >
-                    <span>CDN</span>
-                    <ExternalLink className="h-2.5 w-2.5" />
-                  </a>
-                </div>
-              </div>
-            </div>
+              {cat}
+            </button>
           ))}
         </div>
       )}
 
-      {/* Modal for adding photo */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-theme-surface border border-theme-border rounded-2xl w-full max-w-md p-6 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold font-heading text-theme-heading">Add Photo to Gallery</h3>
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#07152B]/75 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-theme-border bg-theme-surface p-6 shadow-md space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-theme-border pb-3">
+              <h2 className="text-lg font-bold font-heading text-theme-heading">
+                {editingId ? 'Edit Gallery Item' : 'Add Gallery Item'}
+              </h2>
+              <button type="button" onClick={resetForm} className="text-theme-muted hover:text-theme-heading">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-            <form onSubmit={handleCreate} className="space-y-4">
+            <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Photo Title *
-                </label>
+                <FieldLabel label="Media Title" required />
                 <input
                   type="text"
-                  required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Rigol Oscilloscope Signal Bring-Up"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  placeholder="e.g. STM32 Workshop Session"
+                  className="ds-input"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Category
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                >
-                  <option value="Laboratory">Laboratory</option>
-                  <option value="Workshops">Workshops</option>
-                  <option value="Campus Sessions">Campus Sessions</option>
-                  <option value="Hardware Prototypes">Hardware Prototypes</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel label="Category" />
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="e.g. Workshops, Laboratory"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Display Order" />
+                  <input
+                    type="number"
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                    className="ds-input"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Image CDN URL or Path *
-                </label>
+              <MediaUploadField
+                label="Thumbnail Image (`gallery` bucket)"
+                value={imageUrl}
+                onChange={setImageUrl}
+                bucket="gallery"
+                folder="thumbnails"
+                accept="image/png,image/jpeg,image/webp"
+              />
+
+              <div className="space-y-2">
+                <FieldLabel label="Google Drive URL (Destination Link)" />
                 <input
-                  type="text"
-                  required
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://... or /gallery/photo-1.jpg"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  type="url"
+                  value={destinationUrl}
+                  onChange={(e) => setDestinationUrl(e.target.value)}
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className="ds-input"
                 />
+                <div className="rounded-xl border border-theme-border bg-theme-bg p-3 text-[11px] text-theme-muted flex items-start gap-2">
+                  <Info className="h-3.5 w-3.5 text-theme-link shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Required Sharing Settings:</strong> In Google Drive, click <em>Share</em> -&gt; under General Access choose <strong>Anyone with the link</strong> with role <strong>Viewer</strong> so visitors clicking the card can view photos cleanly.
+                  </span>
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Caption (Optional)
-                </label>
-                <input
-                  type="text"
+                <FieldLabel label="Description" />
+                <textarea
+                  rows={2}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
-                  placeholder="e.g. Students analyzing SPI bus waveforms during masterclass."
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  placeholder="Optional short description..."
+                  className="ds-textarea"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Display Order
-                </label>
+                <FieldLabel label="Optional Video URL" />
                 <input
-                  type="number"
-                  value={displayOrder}
-                  onChange={(e) => setDisplayOrder(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  type="url"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="Optional direct video link"
+                  className="ds-input"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-theme-border">
+              <div>
+                <FieldLabel label="Image Alt Text" />
+                <input
+                  type="text"
+                  value={altText}
+                  onChange={(e) => setAltText(e.target.value)}
+                  placeholder="Accessible description..."
+                  className="ds-input"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-theme-border">
+              <Button type="button" variant="ghost" onClick={resetForm}>
+                Cancel
+              </Button>
+              {editingId && (
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  onClick={() => setShowAddModal(false)}
                   disabled={isSubmitting}
+                  onClick={() => handleSave('archived')}
                 >
-                  Cancel
+                  Archive
                 </Button>
-                <Button type="submit" size="sm" disabled={isSubmitting}>
-                  {isSubmitting ? 'Adding...' : 'Add Image'}
-                </Button>
-              </div>
-            </form>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => handleSave('draft')}
+              >
+                Save Draft
+              </Button>
+              <Button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleSave('published')}
+              >
+                {isSubmitting ? 'Saving...' : 'Publish'}
+              </Button>
+            </div>
           </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-12 text-center text-sm text-theme-muted">Loading gallery items...</div>
+      ) : filteredItems.length === 0 ? (
+        <div className="rounded-2xl border border-theme-border bg-theme-surface p-12 text-center space-y-2">
+          <ImageIcon className="h-8 w-8 text-theme-muted mx-auto opacity-60" />
+          <p className="text-sm font-medium text-theme-heading">No gallery media uploaded yet</p>
+          <p className="text-xs text-theme-muted">
+            Click &ldquo;Add Media Item&rdquo; to upload a thumbnail and optionally link a shared Google Drive folder.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredItems.map((item) => {
+            const isPub = item.status === 'published' && item.is_published;
+            return (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden flex flex-col justify-between"
+              >
+                <div>
+                  <div className="aspect-video bg-theme-bg flex items-center justify-center relative overflow-hidden">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.alt_text || item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : item.video_url ? (
+                      <div className="flex flex-col items-center gap-1.5 text-theme-muted">
+                        <Film className="h-8 w-8" />
+                        <span className="text-[11px] font-mono">Video Link</span>
+                      </div>
+                    ) : (
+                      <ImageIcon className="h-8 w-8 text-theme-muted opacity-40" />
+                    )}
+                    <span
+                      className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ${
+                        isPub
+                          ? 'bg-emerald-500/90 text-white'
+                          : item.status === 'archived'
+                            ? 'bg-zinc-600 text-white'
+                            : 'bg-amber-500/90 text-white'
+                      }`}
+                    >
+                      {isPub ? <CheckCircle2 className="h-3 w-3" /> : item.status === 'archived' ? <Archive className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                      {item.status || (isPub ? 'published' : 'draft')}
+                    </span>
+                  </div>
+
+                  <div className="p-4 space-y-1.5">
+                    {item.category && (
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-theme-link">
+                        {item.category}
+                      </span>
+                    )}
+                    <h3 className="text-sm font-bold text-theme-heading">{item.title}</h3>
+                    {item.caption && <p className="text-xs text-theme-muted line-clamp-2">{item.caption}</p>}
+                    {item.destination_url && (
+                      <a
+                        href={item.destination_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-theme-link hover:underline pt-1"
+                      >
+                        <FolderOpen className="h-3 w-3" />
+                        <span>Google Drive Linked</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className="px-4 pb-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => openEdit(item)} className="h-7 text-xs">
+                      Edit
+                    </Button>
+                    {item.video_url && (
+                      <a
+                        href={item.video_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-theme-link inline-flex items-center gap-1"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    className="p-1.5 rounded-lg text-theme-error hover:bg-theme-error/10"
+                    title="Delete item"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
-

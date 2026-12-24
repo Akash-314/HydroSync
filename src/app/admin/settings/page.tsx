@@ -219,7 +219,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -232,7 +232,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
 
@@ -244,7 +244,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={motto}
                     onChange={(e) => setMotto(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
               </div>
@@ -258,7 +258,7 @@ export default function AdminSettingsPage() {
                   value={llpNumber}
                   onChange={(e) => setLlpNumber(e.target.value)}
                   placeholder="e.g. AAL-0000"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -270,7 +270,7 @@ export default function AdminSettingsPage() {
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
             </div>
@@ -291,7 +291,7 @@ export default function AdminSettingsPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
 
@@ -303,7 +303,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
               </div>
@@ -317,7 +317,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
 
@@ -329,7 +329,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
               </div>
@@ -342,7 +342,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -354,7 +354,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={workingHours}
                   onChange={(e) => setWorkingHours(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
             </div>
@@ -374,7 +374,7 @@ export default function AdminSettingsPage() {
                   type="url"
                   value={linkedin}
                   onChange={(e) => setLinkedin(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -386,7 +386,7 @@ export default function AdminSettingsPage() {
                   type="url"
                   value={youtube}
                   onChange={(e) => setYoutube(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -398,7 +398,7 @@ export default function AdminSettingsPage() {
                   type="url"
                   value={instagram}
                   onChange={(e) => setInstagram(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -410,7 +410,7 @@ export default function AdminSettingsPage() {
                   type="url"
                   value={facebook}
                   onChange={(e) => setFacebook(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
             </div>
@@ -427,7 +427,7 @@ export default function AdminSettingsPage() {
                   type="checkbox"
                   checked={bannerEnabled}
                   onChange={(e) => setBannerEnabled(e.target.checked)}
-                  className="rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
+                  className="rounded text-theme-link focus:ring-brand-primary h-4 w-4"
                 />
                 <div>
                   <span className="text-xs font-semibold text-theme-heading block">
@@ -448,7 +448,7 @@ export default function AdminSettingsPage() {
                   value={bannerText}
                   onChange={(e) => setBannerText(e.target.value)}
                   placeholder="e.g. Summer 2026 Embedded Systems & IoT Cohort applications now open!"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -462,7 +462,7 @@ export default function AdminSettingsPage() {
                     value={bannerLinkUrl}
                     onChange={(e) => setBannerLinkUrl(e.target.value)}
                     placeholder="/internships or /courses"
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
 
@@ -475,7 +475,7 @@ export default function AdminSettingsPage() {
                     value={bannerLinkText}
                     onChange={(e) => setBannerLinkText(e.target.value)}
                     placeholder="Apply Now →"
-                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                    className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                   />
                 </div>
               </div>
@@ -496,7 +496,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={defaultTitle}
                   onChange={(e) => setDefaultTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -508,7 +508,7 @@ export default function AdminSettingsPage() {
                   rows={3}
                   value={defaultDescription}
                   onChange={(e) => setDefaultDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
 
@@ -520,7 +520,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={keywords}
                   onChange={(e) => setKeywords(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
               </div>
             </div>

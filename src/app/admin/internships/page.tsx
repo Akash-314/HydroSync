@@ -11,56 +11,41 @@ import {
   FileText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getActiveServerClient } from '@/lib/supabase/server';
-import { INTERNSHIP_PROGRAMS as fallbackPrograms } from '@/data/internships';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { InternshipProgramRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
-async function fetchAdminPrograms(): Promise<InternshipProgramRow[]> {
-  const mapFallback = () =>
-    fallbackPrograms.map((p, i) => ({
-      id: p.id,
-      slug: p.id,
-      title: p.title,
-      domain: p.domain,
-      duration: p.durations[0] || '6 Weeks',
-      mode: 'Hybrid' as InternshipProgramRow['mode'],
-      short_description: p.summary,
-      eligibility: p.eligibility.join(', '),
-      learning_outcomes: p.skillsGained,
-      hardware_exposure: [p.hardwareKit],
-      seats_available: 30,
-      is_active: true,
-      display_order: i + 1,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      metadata: null,
-    }));
-
-  const client = getActiveServerClient();
-  if (!client) {
-    return mapFallback();
-  }
+async function fetchAdminProgramsAndMeta() {
+  const client = await getAdminDbClient();
 
   try {
-    const { data } = await client
-      .from('internship_programs')
-      .select('*')
-      .order('display_order', { ascending: true });
+    const [{ data: programs }, { data: cycles }, { data: batches }] = await Promise.all([
+      client
+        .from('internship_programs')
+        .select('*')
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      client.from('internship_cycles').select('id, name, season, cycle_year, status'),
+      client.from('internship_batches').select('id, program_id, is_active'),
+    ]);
 
-    if (data && data.length > 0) {
-      return data as InternshipProgramRow[];
-    }
+    return {
+      programs: (programs || []) as InternshipProgramRow[],
+      cycleMap: new Map((cycles || []).map((c: any) => [c.id, c])),
+      batchCounts: (batches || []).reduce((acc: Record<string, number>, b: any) => {
+        if (b.program_id) acc[b.program_id] = (acc[b.program_id] || 0) + 1;
+        return acc;
+      }, {}),
+    };
   } catch {
-    // fallback
+    return { programs: [], cycleMap: new Map(), batchCounts: {} };
   }
-
-  return mapFallback();
 }
 
 export default async function AdminInternshipsPage() {
-  const programs = await fetchAdminPrograms();
+  await requireAdminOrRedirect('/admin/internships');
+  const { programs, cycleMap, batchCounts } = await fetchAdminProgramsAndMeta();
 
   return (
     <div className="space-y-6">
@@ -78,7 +63,19 @@ export default async function AdminInternshipsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/internships/cycles">
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+              <span>Seasonal Cycles</span>
+            </Button>
+          </Link>
+
+          <Link href="/admin/internships/lectures">
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+              <span>Recorded Lectures</span>
+            </Button>
+          </Link>
+
           <Link href="/admin/internships/applications">
             <Button variant="outline" size="sm" className="gap-1.5 text-xs">
               <Users2 className="h-3.5 w-3.5" />
@@ -109,7 +106,13 @@ export default async function AdminInternshipsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-theme-border/60">
-              {programs.map((program) => (
+              {programs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-theme-muted">
+                    No internship programs yet. Click &ldquo;Add New Program&rdquo; to create one.
+                  </td>
+                </tr>
+              ) : programs.map((program) => (
                 <tr
                   key={program.id || program.slug}
                   className="hover:bg-theme-bg/50 transition-colors group"
@@ -123,10 +126,22 @@ export default async function AdminInternshipsPage() {
                         <span className="font-bold text-theme-heading text-sm group-hover:text-brand-secondary transition-colors block">
                           {program.title}
                         </span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-brand-light-bg text-brand-secondary border border-brand-secondary/20">
-                            {program.domain}
-                          </span>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          {(program.category || program.domain) && (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-brand-light-bg text-brand-secondary border border-brand-secondary/20">
+                              {program.category || program.domain}
+                            </span>
+                          )}
+                          {program.cycle_id && cycleMap.get(program.cycle_id) && (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-theme-link/10 text-theme-link">
+                              {cycleMap.get(program.cycle_id).name}
+                            </span>
+                          )}
+                          {batchCounts[program.id] ? (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-theme-bg border border-theme-border text-theme-muted">
+                              {batchCounts[program.id]} Batch{batchCounts[program.id] > 1 ? 'es' : ''}
+                            </span>
+                          ) : null}
                           <span className="font-mono text-[10px] text-theme-muted">
                             /{program.slug}
                           </span>
@@ -137,25 +152,25 @@ export default async function AdminInternshipsPage() {
 
                   <td className="py-3.5 px-4 text-theme-muted">
                     <div className="flex flex-col">
-                      <span className="font-semibold text-theme-heading">{program.duration}</span>
-                      <span className="text-[11px]">{program.mode} Delivery</span>
+                      <span className="font-semibold text-theme-heading">{program.duration || '—'}</span>
+                      {program.mode && <span className="text-[11px]">{program.mode}</span>}
                     </div>
                   </td>
 
                   <td className="py-3.5 px-4 font-mono font-semibold text-theme-heading">
-                    {program.seats_available} Seats
+                    {program.seats_available !== null && program.seats_available !== undefined ? `${program.seats_available} Seats` : '—'}
                   </td>
 
                   <td className="py-3.5 px-4">
-                    {program.is_active ? (
+                    {program.status === 'published' || (program.is_active && program.status !== 'archived') ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         <CheckCircle2 className="h-3 w-3" />
-                        <span>Active</span>
+                        <span>Published</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                         <Clock className="h-3 w-3" />
-                        <span>Archived</span>
+                        <span>{program.status || 'Draft'}</span>
                       </span>
                     )}
                   </td>

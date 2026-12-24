@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import { optStr, optNum, normalizeStatus, validatePublishRequirements } from '@/lib/cms/validators';
 
 export async function GET() {
   const auth = await verifyAdminSession();
@@ -9,16 +9,14 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, items: [] });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
       .from('gallery_items')
       .select('*')
-      .order('display_order', { ascending: true });
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: false });
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
@@ -37,24 +35,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
-    const { title, category, image_url, caption, display_order, is_published } = body;
+    const status = normalizeStatus(body.status, Boolean(body.is_published));
+    const valError = validatePublishRequirements('gallery', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
+
+    const destinationUrl = optStr(body.destination_url);
 
     const { data, error } = await client
       .from('gallery_items')
       .insert({
-        title: title.trim(),
-        category: category || 'Laboratory',
-        image_url: image_url.trim(),
-        caption: caption || null,
-        display_order: Number(display_order) || 0,
-        is_published: is_published ?? true,
+        title: optStr(body.title)!,
+        category: optStr(body.category),
+        image_url: optStr(body.image_url),
+        video_url: optStr(body.video_url),
+        destination_url: destinationUrl,
+        destination_type: destinationUrl ? 'google_drive' : 'none',
+        destination_label: optStr(body.destination_label),
+        caption: optStr(body.caption),
+        alt_text: optStr(body.alt_text),
+        display_order: optNum(body.display_order) ?? 0,
+        status,
+        is_published: status === 'published',
+        created_by: auth.adminUser.id,
+        updated_by: auth.adminUser.id,
       })
       .select()
       .single();
@@ -65,10 +74,11 @@ export async function POST(req: NextRequest) {
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'create',
       resourceType: 'gallery_item',
       resourceId: data.id,
-      details: { title: data.title },
+      details: { title: data.title, status },
     });
 
     try {
@@ -81,4 +91,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

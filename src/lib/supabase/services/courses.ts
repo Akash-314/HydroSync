@@ -29,22 +29,40 @@ export async function submitCourseEnquiry(
   }
 
   try {
-    const { data, error } = await client
+    const baseInsert = {
+      enquiry_id: payload.enquiry_id,
+      full_name: payload.full_name.trim(),
+      email: payload.email.trim().toLowerCase(),
+      phone: payload.phone.trim(),
+      college: payload.college.trim(),
+      course_of_interest: payload.course_of_interest,
+      learning_mode: payload.learning_mode,
+      message: payload.message || null,
+      status: payload.status || 'new',
+      metadata: payload.metadata || {},
+    };
+
+    const extendedInsert = {
+      ...baseInsert,
+      ...(payload.course_id ? { course_id: payload.course_id } : {}),
+      ...(payload.course_batch_id ? { course_batch_id: payload.course_batch_id } : {}),
+    };
+
+    let res = await client
       .from('course_enquiries')
-      .insert({
-        enquiry_id: payload.enquiry_id,
-        full_name: payload.full_name.trim(),
-        email: payload.email.trim().toLowerCase(),
-        phone: payload.phone.trim(),
-        college: payload.college.trim(),
-        course_of_interest: payload.course_of_interest,
-        learning_mode: payload.learning_mode,
-        message: payload.message || null,
-        status: payload.status || 'new',
-        metadata: payload.metadata || {},
-      })
+      .insert(extendedInsert)
       .select()
       .single();
+
+    if (res.error && (payload.course_id || payload.course_batch_id)) {
+      res = await client
+        .from('course_enquiries')
+        .insert(baseInsert)
+        .select()
+        .single();
+    }
+
+    const { data, error } = res;
 
     if (error) {
       console.error('[Supabase] Course enquiry insertion failed:', error.message);

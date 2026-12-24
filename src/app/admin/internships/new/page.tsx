@@ -1,7 +1,11 @@
 import * as React from 'react';
 import { InternshipEditor } from '@/components/admin/internship-editor';
+import { requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 
-export default function NewInternshipPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function NewInternshipPage() {
+  await requireAdminOrRedirect('/admin/internships/new');
   return (
     <div className="space-y-6">
       <div>

@@ -2,102 +2,120 @@ import type { Metadata } from 'next';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
 import { ContactForm } from '@/components/forms/contact-form';
-import { Mail, MapPin, Clock, Building2 } from 'lucide-react';
+import { Mail, MapPin, Clock, Phone, ExternalLink } from 'lucide-react';
 import { siteConfig } from '@/config/site';
+import { getPageContentMap, getSiteSettingsMap } from '@/lib/supabase/services/catalog';
 
 export const metadata: Metadata = {
   title: 'Contact Directory & Enquiries',
   description:
-    'Connect with the HydroSync Innovations LLP engineering laboratory, corporate office, or admissions advisory team.',
+    'Connect with the HydroSync Innovations LLP engineering team and admissions desk.',
 };
 
-export default function ContactPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function ContactPage() {
+  const [pageMap, settingsMap] = await Promise.all([
+    getPageContentMap('contact'),
+    getSiteSettingsMap(),
+  ]);
+
+  const hero = pageMap['hero'];
+  const contactConfig = settingsMap['contact_details'] || {};
+  const email = contactConfig.email || siteConfig.contact.email;
+  const phone = contactConfig.phone || siteConfig.contact.phone;
+  const address = contactConfig.address || siteConfig.contact.address;
+  const workingHours = contactConfig.working_hours || siteConfig.contact.workingHours;
+  const mapUrl = contactConfig.google_maps_url || null;
+
   return (
     <div>
       <PageHero
         eyebrow="Direct Enquiries"
-        title="Contact &amp; Physical Directory"
-        subtitle="Connect with our engineering laboratory, corporate office, or admissions advisory team."
+        title={hero?.title || 'Contact Directory'}
+        subtitle={
+          hero?.subtitle ||
+          'Connect with our engineering team for services, courses, internships, or institutional partnerships.'
+        }
         breadcrumbs={[{ label: 'Contact' }]}
       />
 
-      <section className="py-20 md:py-28">
+      <section className="py-14 sm:py-16 lg:py-24">
         <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-            {/* Left 5 Cols: Directory Information (Server Rendered) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-5 space-y-6">
               <div>
-                <h2 className="text-2xl sm:text-3xl font-bold font-heading text-theme-heading dark:text-brand-dark-heading leading-snug">
+                <h2 className="text-2xl sm:text-3xl font-bold font-heading text-theme-heading leading-snug">
                   {siteConfig.name}
                 </h2>
-                <p className="mt-3 text-base text-theme-body dark:text-brand-dark-body leading-relaxed">
-                  Have an enquiry about industrial IoT prototyping, college MoUs, or upcoming technical internships? Connect with our engineering and admissions desk.
+                <p className="mt-3 text-sm sm:text-base text-theme-muted leading-relaxed">
+                  {hero?.content ||
+                    'Submit enquiries regarding custom hardware prototyping, college or school collaborations, or training admissions.'}
                 </p>
               </div>
 
-              <div className="space-y-4 pt-4 border-t border-theme-border dark:border-brand-dark-border text-sm text-theme-body dark:text-brand-dark-body">
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 shrink-0 text-brand-secondary dark:text-brand-midnight-azure mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-theme-heading dark:text-brand-dark-heading block">
-                      Registered Location &amp; Facilities
-                    </span>
-                    <span className="text-xs text-theme-muted dark:text-brand-dark-muted">
-                      {siteConfig.contact.address}
-                    </span>
+              <div className="space-y-4 pt-4 border-t border-theme-border text-sm">
+                {address && (
+                  <div className="flex items-start gap-3">
+                    <MapPin className="h-5 w-5 shrink-0 text-theme-link mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-theme-heading block">Location</span>
+                      <span className="text-xs text-theme-muted">{address}</span>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="flex items-start gap-3">
-                  <Mail className="h-5 w-5 shrink-0 text-brand-secondary dark:text-brand-midnight-azure mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-theme-heading dark:text-brand-dark-heading block">
-                      Official Corporate Email
-                    </span>
+                {email && (
+                  <div className="flex items-start gap-3">
+                    <Mail className="h-5 w-5 shrink-0 text-theme-link mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-theme-heading block">Email</span>
+                      <a href={`mailto:${email}`} className="text-xs text-theme-link hover:underline">
+                        {email}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {phone && (
+                  <div className="flex items-start gap-3">
+                    <Phone className="h-5 w-5 shrink-0 text-theme-link mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-theme-heading block">Phone</span>
+                      <a href={`tel:${String(phone).replace(/\s+/g, '')}`} className="text-xs text-theme-muted hover:underline">
+                        {phone}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {workingHours && (
+                  <div className="flex items-start gap-3">
+                    <Clock className="h-5 w-5 shrink-0 text-theme-link mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-theme-heading block">Working Hours</span>
+                      <span className="text-xs text-theme-muted">{workingHours}</span>
+                    </div>
+                  </div>
+                )}
+
+                {mapUrl && (
+                  <div className="pt-2">
                     <a
-                      href={`mailto:${siteConfig.contact.email}`}
-                      className="text-xs text-brand-secondary dark:text-brand-midnight-azure hover:underline"
+                      href={mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-link hover:underline"
                     >
-                      {siteConfig.contact.email}
+                      Open Location in Maps <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Clock className="h-5 w-5 shrink-0 text-brand-secondary dark:text-brand-midnight-azure mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-theme-heading dark:text-brand-dark-heading block">
-                      Working Hours
-                    </span>
-                    <span className="text-xs text-theme-muted dark:text-brand-dark-muted">
-                      {siteConfig.contact.workingHours}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Corporate Communication Notice */}
-              <div className="p-4 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-theme-heading dark:text-brand-dark-heading">
-                  <Building2 className="h-4 w-4 text-brand-secondary dark:text-brand-midnight-azure" />
-                  <span>Direct Communication Protocol</span>
-                </div>
-                <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed">
-                  For formal institutional partnerships, college MoUs, or commercial development requirements, submit the official enquiry form. Our technical team responds within 24 business hours.
-                </p>
+                )}
               </div>
             </div>
 
-            {/* Right 7 Cols: Interactive Form Island */}
             <div className="lg:col-span-7">
-              <div className="rounded-2xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface p-6 sm:p-8 shadow-sm">
-                <h3 className="text-xl font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-1">
-                  Send an Official Enquiry
-                </h3>
-                <p className="text-xs text-theme-muted dark:text-brand-dark-muted mb-6">
-                  Fill in your details below. Your submission will be routed to the appropriate engineering or admissions lead.
-                </p>
-
+              <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-10 shadow-sm">
                 <ContactForm />
               </div>
             </div>

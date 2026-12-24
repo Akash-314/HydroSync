@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import {
+  toSlug,
+  optStr,
+  optNum,
+  optDate,
+  normalizeStatus,
+  validatePublishRequirements,
+} from '@/lib/cms/validators';
 
 export async function GET() {
   const auth = await verifyAdminSession();
@@ -9,16 +16,14 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, events: [] });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
       .from('events')
       .select('*')
-      .order('start_date', { ascending: false });
+      .order('start_date', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false });
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
@@ -32,48 +37,45 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await verifyAdminSession(['owner', 'super_admin', 'manager']);
+  const auth = await verifyAdminSession(['owner', 'super_admin', 'manager', 'content_editor']);
   if (!auth.authenticated || !auth.adminUser) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
-    const {
-      title,
-      slug,
-      event_type,
-      start_date,
-      end_date,
-      venue,
-      mode,
-      speaker_name,
-      speaker_title,
-      description,
-      max_seats,
-      is_open,
-    } = body;
+    const status = normalizeStatus(body.status, Boolean(body.is_open));
+    const valError = validatePublishRequirements('event', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
+
+    const title = optStr(body.title)!;
+    const slug = optStr(body.slug) || `${toSlug(title)}-${Date.now().toString(36)}`;
 
     const { data, error } = await client
       .from('events')
       .insert({
-        title: title.trim(),
-        slug: slug.trim().toLowerCase(),
-        event_type: event_type || 'Workshop',
-        start_date,
-        end_date: end_date || null,
-        venue: venue || 'HydroSync IoT Lab / Online',
-        mode: mode || 'Hybrid',
-        speaker_name: speaker_name || null,
-        speaker_title: speaker_title || null,
-        description: description || '',
-        max_seats: Number(max_seats) || 50,
-        is_open: is_open ?? true,
+        title,
+        slug: slug.toLowerCase(),
+        event_type: optStr(body.event_type),
+        start_date: optDate(body.start_date),
+        end_date: optDate(body.end_date),
+        registration_deadline: optDate(body.registration_deadline),
+        venue: optStr(body.venue),
+        mode: optStr(body.mode),
+        cover_image_url: optStr(body.cover_image_url),
+        registration_link: optStr(body.registration_link),
+        speaker_name: optStr(body.speaker_name),
+        speaker_title: optStr(body.speaker_title),
+        description: optStr(body.description),
+        max_seats: optNum(body.max_seats),
+        is_open: body.is_open !== undefined ? Boolean(body.is_open) : status === 'published',
+        status,
+        created_by: auth.adminUser.id,
+        updated_by: auth.adminUser.id,
       })
       .select()
       .single();
@@ -91,7 +93,7 @@ export async function POST(req: NextRequest) {
       action: 'create',
       entityType: 'event',
       entityId: data.id,
-      details: { title, slug },
+      details: { title: data.title, slug: data.slug, status },
     });
 
     return NextResponse.json({ success: true, event: data });
@@ -100,4 +102,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

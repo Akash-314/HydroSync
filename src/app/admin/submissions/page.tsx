@@ -216,7 +216,7 @@ export default function AdminSubmissionsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${stream} by name, email, phone, or keyword...`}
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
             />
           </div>
           <Button type="submit" variant="secondary" size="sm" className="text-xs">
@@ -230,7 +230,7 @@ export default function AdminSubmissionsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+              className="px-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
             >
               <option value="all">All Statuses</option>
               <option value="new">New</option>
@@ -317,7 +317,7 @@ export default function AdminSubmissionsPage() {
                         <select
                           value={row.status || 'new'}
                           onChange={(e) => handleStatusChange(row.id, e.target.value)}
-                          className="px-2 py-1 rounded-md text-[11px] font-semibold bg-theme-bg border border-theme-border text-theme-heading focus:outline-hidden"
+                          className="px-2 py-1 rounded-md text-[11px] font-semibold bg-theme-bg border border-theme-border text-theme-heading focus:outline-none focus:ring-2 focus:ring-theme-link/20"
                         >
                           <option value="new">New</option>
                           <option value="in_progress">In Progress</option>
@@ -352,8 +352,8 @@ export default function AdminSubmissionsPage() {
 
       {/* Detail Slideover / Modal */}
       {selectedItem && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-theme-surface border border-theme-border rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#07152B]/75 flex items-center justify-center p-4">
+          <div className="bg-theme-surface border border-theme-border rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-md">
             <div className="flex items-center justify-between pb-3 border-b border-theme-border">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-brand-secondary font-bold">
@@ -375,7 +375,7 @@ export default function AdminSubmissionsPage() {
               <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-theme-bg border border-theme-border font-mono text-[11px]">
                 <div>
                   <span className="text-theme-muted block text-[10px]">EMAIL ADDRESS</span>
-                  <a href={`mailto:${selectedItem.email}`} className="text-brand-primary hover:underline">
+                  <a href={`mailto:${selectedItem.email}`} className="text-theme-link hover:underline">
                     {selectedItem.email || '—'}
                   </a>
                 </div>
@@ -450,7 +450,7 @@ export default function AdminSubmissionsPage() {
                   value={editingNotes}
                   onChange={(e) => setEditingNotes(e.target.value)}
                   placeholder="Record call summaries, follow-up timeline, assigned engineer..."
-                  className="w-full px-3 py-2 rounded-xl bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+                  className="w-full px-3 py-2 rounded-xl bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
                 />
                 <div className="flex justify-end mt-2">
                   <Button

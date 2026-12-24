@@ -1,44 +1,13 @@
 import * as React from 'react';
 import { notFound } from 'next/navigation';
 import { CourseEditor } from '@/components/admin/course-editor';
-import { getActiveServerClient } from '@/lib/supabase/server';
-import { COURSES_DATA as fallbackCourses } from '@/data/courses';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { CourseRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchCourseById(id: string): Promise<CourseRow | null> {
-  const getFallback = () => {
-    const fb = fallbackCourses.find((c) => c.id === id);
-    if (!fb) return null;
-    return {
-      id: fb.id,
-      slug: fb.id,
-      title: fb.title,
-      category: 'Embedded Systems' as CourseRow['category'],
-      level: 'All Levels' as CourseRow['level'],
-      duration_weeks: 6,
-      learning_mode: 'Hybrid' as CourseRow['learning_mode'],
-      price_inr: 4999,
-      short_description: fb.shortDescription,
-      overview: fb.shortDescription,
-      syllabus: [],
-      prerequisites: [fb.prerequisites],
-      hardware_kit_included: fb.hardwareKitIncluded,
-      hardware_tools: [],
-      featured: !!fb.featured,
-      is_published: true,
-      display_order: 1,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      metadata: null,
-    };
-  };
-
-  const client = getActiveServerClient();
-  if (!client) {
-    return getFallback();
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -47,12 +16,10 @@ async function fetchCourseById(id: string): Promise<CourseRow | null> {
       .or(`id.eq.${id},slug.eq.${id}`)
       .single();
 
-    if (data) return data as CourseRow;
+    return (data as CourseRow) || null;
   } catch {
-    // fallback
+    return null;
   }
-
-  return getFallback();
 }
 
 export default async function EditCoursePage({
@@ -61,6 +28,7 @@ export default async function EditCoursePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminOrRedirect(`/admin/courses/${id}`);
   const course = await fetchCourseById(id);
 
   if (!course) {
@@ -77,7 +45,7 @@ export default async function EditCoursePage({
           Edit Course: {course.title}
         </h1>
         <p className="text-xs text-theme-muted mt-1">
-          Update curriculum modules, prerequisites, pricing, and publication status.
+          Update only the fields relevant to this course. Optional empty fields remain hidden on the public page.
         </p>
       </div>
 

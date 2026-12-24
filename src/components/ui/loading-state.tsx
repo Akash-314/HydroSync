@@ -8,19 +8,18 @@ export interface LoadingStateProps {
 }
 
 export function LoadingState({
-  message = 'Loading technical data...',
+  message = 'Loading...',
   className,
 }: LoadingStateProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center p-12 text-center rounded-xl border border-theme-border bg-theme-surface/50',
+        'flex flex-col items-center justify-center p-10 sm:p-12 text-center rounded-2xl border border-theme-border bg-theme-surface',
         className
       )}
     >
-      <Loader2 className="h-8 w-8 animate-spin text-brand-secondary dark:text-brand-dark-blue-accent mb-3" />
-      <p className="text-sm font-medium text-theme-muted">{message}</p>
+      <Loader2 className="h-7 w-7 animate-spin text-theme-link mb-3" />
+      <p className="ds-support">{message}</p>
     </div>
   );
 }
-

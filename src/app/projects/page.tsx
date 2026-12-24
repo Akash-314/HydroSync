@@ -1,103 +1,163 @@
 import type { Metadata } from 'next';
+import { ExternalLink } from 'lucide-react';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { SectionHeader } from '@/components/shared/section-header';
 import { Button } from '@/components/ui/button';
-import { Cpu, Radio, Binary, Wrench, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import { getPageContentMap, getPublishedProjects } from '@/lib/supabase/services/catalog';
 
 export const metadata: Metadata = {
-  title: 'Engineering Projects & Prototyping Capabilities',
-  description: 'Industrial IoT engineering, embedded firmware development, and rapid prototyping capabilities at HydroSync Innovations LLP.',
+  title: 'Projects Showcase',
+  description:
+    'Applied engineering projects, IoT hardware prototypes, and research implementations built by HydroSync Innovations LLP.',
 };
 
-export default function ProjectsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function ProjectsPage() {
+  const [pageMap, projectsRes] = await Promise.all([
+    getPageContentMap('projects'),
+    getPublishedProjects(),
+  ]);
+
+  const hero = pageMap['hero'];
+  const projects = projectsRes.data || [];
+
   return (
     <div>
       <PageHero
-        eyebrow="R&amp;D Capabilities"
-        title="Engineering Projects &amp; Prototyping Scope"
-        subtitle="End-to-end electronic hardware design, custom PCB layouts, embedded firmware bring-up, and industrial sensor telemetry."
-        breadcrumbs={[{ label: 'Projects' }]}
-        actions={
-          <Button href="/contact?category=Enterprise" variant="primary">
-            Discuss a Prototyping Requirement
-          </Button>
+        eyebrow="Engineering Showcase"
+        title={hero?.title || 'Projects & Deployments'}
+        subtitle={
+          hero?.subtitle ||
+          'Published engineering prototypes, IoT deployments, and system architectures.'
         }
+        breadcrumbs={[{ label: 'Projects' }]}
       />
 
-      <section className="py-16 md:py-20">
+      <section className="py-14 sm:py-16 lg:py-24">
         <Container>
-          <SectionHeader
-            eyebrow="Technical Scope"
-            title="Our R&amp;D &amp; Prototyping Domains"
-            subtitle="Verified engineering competencies across silicon bring-up, wireless telemetry, and real-time inference."
-          />
+          {projects.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="Project Archive"
+              title="No Projects Published Yet"
+              description="Verified engineering case studies and hardware prototypes will appear here once published."
+              ctaLabel="Discuss a Project"
+              ctaHref="/contact"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {projects.map((proj) => {
+                const stack = Array.isArray(proj.stack) ? proj.stack.filter(Boolean) : [];
+                const features = Array.isArray(proj.features) ? proj.features.filter(Boolean) : [];
+                const outcomes = Array.isArray(proj.outcomes) ? proj.outcomes.filter(Boolean) : [];
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Radio className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-2">
-                Industrial Telemetry &amp; Gateway Nodes
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed mb-4">
-                Custom low-power sensor arrays, LoRaWAN point-to-multipoint topologies, and encrypted MQTT ingestion into enterprise cloud brokers.
-              </p>
-              <span className="text-[11px] font-mono font-semibold text-brand-secondary dark:text-brand-midnight-azure">
-                HARDWARE • LORAWAN • MQTT • ESP32
-              </span>
-            </div>
+                return (
+                  <div
+                    key={proj.id}
+                    className="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 flex flex-col justify-between gap-6"
+                  >
+                    <div className="space-y-4">
+                      {proj.image_url && (
+                        <img
+                          src={proj.image_url}
+                          alt={proj.title}
+                          className="w-full aspect-video object-cover rounded-xl border border-theme-border"
+                        />
+                      )}
 
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Cpu className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-2">
-                Motor Dynamics &amp; Embedded Firmware
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed mb-4">
-                Bare-metal peripheral drivers on ARM Cortex-M, FreeRTOS multi-threading, closed-loop PID controllers, and deterministic bus diagnostics.
-              </p>
-              <span className="text-[11px] font-mono font-semibold text-brand-secondary dark:text-brand-midnight-azure">
-                ARM CORTEX-M • FREERTOS • CAN BUS • STM32
-              </span>
-            </div>
+                      <div className="flex flex-wrap gap-2">
+                        {proj.category && (
+                          <span className="px-2.5 py-0.5 rounded text-[11px] font-mono bg-theme-link/10 text-theme-link">
+                            {proj.category}
+                          </span>
+                        )}
+                        {proj.client_type && (
+                          <span className="px-2.5 py-0.5 rounded text-[11px] font-mono bg-theme-bg border border-theme-border text-theme-muted">
+                            {proj.client_type}
+                          </span>
+                        )}
+                      </div>
 
-            <div className="p-6 rounded-xl border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface shadow-xs">
-              <div className="h-10 w-10 rounded-lg bg-brand-light-bg dark:bg-brand-dark-elevated border border-theme-border dark:border-brand-dark-border flex items-center justify-center text-brand-secondary dark:text-brand-midnight-azure mb-4">
-                <Binary className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold font-heading text-theme-heading dark:text-brand-dark-heading mb-2">
-                Edge AI &amp; Microcontroller TinyML
-              </h3>
-              <p className="text-xs text-theme-body dark:text-brand-dark-body leading-relaxed mb-4">
-                Quantized neural network execution, real-time vibration anomaly detection, and embedded computer vision pipelines within sub-50mW power budgets.
-              </p>
-              <span className="text-[11px] font-mono font-semibold text-brand-secondary dark:text-brand-midnight-azure">
-                TENSORFLOW LITE MICRO • OPENCV • EDGE AI
-              </span>
-            </div>
-          </div>
+                      <h2 className="text-xl sm:text-2xl font-bold font-heading text-theme-heading">
+                        {proj.title}
+                      </h2>
 
-          {/* Authentic Portfolio Notice */}
-          <div className="max-w-3xl mx-auto p-8 rounded-2xl border border-dashed border-theme-border dark:border-brand-dark-border bg-theme-surface/60 dark:bg-brand-dark-surface/60 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-light-bg dark:bg-brand-dark-elevated text-brand-secondary dark:text-brand-midnight-azure mx-auto mb-4">
-              <ShieldCheck className="h-6 w-6" />
+                      {(proj.problem_statement || proj.description) && (
+                        <p className="text-sm text-theme-muted leading-relaxed">
+                          {proj.problem_statement || proj.description}
+                        </p>
+                      )}
+
+                      {proj.technical_solution && (
+                        <p className="text-sm text-theme-body leading-relaxed">
+                          {proj.technical_solution}
+                        </p>
+                      )}
+
+                      {features.length > 0 && (
+                        <div>
+                          <span className="text-[11px] font-mono uppercase text-theme-muted block mb-1">
+                            Features
+                          </span>
+                          <ul className="list-disc pl-5 text-xs text-theme-body space-y-1">
+                            {features.map((f, i) => (
+                              <li key={i}>{f}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {outcomes.length > 0 && (
+                        <div>
+                          <span className="text-[11px] font-mono uppercase text-theme-muted block mb-1">
+                            Outcomes
+                          </span>
+                          <ul className="list-disc pl-5 text-xs text-theme-body space-y-1">
+                            {outcomes.map((o, i) => (
+                              <li key={i}>{o}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {stack.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {stack.map((tech, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded text-[11px] font-mono bg-theme-bg border border-theme-border text-theme-muted"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {(proj.documentation_url || proj.github_url) && (
+                      <div className="flex flex-wrap gap-3 pt-4 border-t border-theme-border">
+                        {proj.documentation_url && (
+                          <a href={proj.documentation_url} target="_blank" rel="noopener noreferrer">
+                            <Button variant="outline" size="sm" className="gap-1.5">
+                              Documentation <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>
+                          </a>
+                        )}
+                        {proj.github_url && (
+                          <a href={proj.github_url} target="_blank" rel="noopener noreferrer">
+                            <Button variant="outline" size="sm" className="gap-1.5">
+                              GitHub <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <h3 className="text-lg font-bold font-heading text-theme-heading dark:text-brand-dark-heading">
-              Case Study Portfolio &amp; NDA Disclosures
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-theme-body dark:text-brand-dark-body leading-relaxed max-w-xl mx-auto">
-              Commercial client project records and student capstone design dossiers are currently subject to non-disclosure review before public presentation. To evaluate detailed architecture blueprints or inspect sample schematic designs under NDA, contact our engineering desk.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button href="/contact?category=Enterprise" size="sm" variant="secondary">
-                <span>Request Technical Brief</span>
-                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
+          )}
         </Container>
       </section>
     </div>

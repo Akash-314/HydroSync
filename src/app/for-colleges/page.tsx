@@ -1,67 +1,111 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { SectionHeader } from '@/components/shared/section-header';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2 } from 'lucide-react';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import { InstitutionalProgramCards } from '@/components/public/institutional-program-cards';
+import { LiveSessionCard, type EnrichedLiveSession } from '@/components/shared/live-session-card';
+import {
+  getPageContentMap,
+  getPublishedInstitutionalPrograms,
+  getPublicLiveSessionSummaries,
+} from '@/lib/supabase/services/catalog';
+import { verifyPublicUserSession } from '@/lib/supabase/auth-guard';
+import { createAdminServerClient } from '@/lib/supabase/server-auth';
+import { getAuthorizedLearnerLiveSessions } from '@/lib/supabase/services/learner-portal';
 
 export const metadata: Metadata = {
-  title: 'For Colleges - MoUs & Centers of Excellence',
-  description: 'Institutional partnerships, IoT Center of Excellence setup, Faculty Development Programs (FDPs), and on-campus hackathons.',
+  title: 'Programs for Colleges',
+  description:
+    'Institutional MoUs, engineering workshops, guest lectures, and lab programs for colleges and universities.',
 };
 
-export default function ForCollegesPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function ForCollegesPage() {
+  const [pageMap, programs, specialEvents, userSession] = await Promise.all([
+    getPageContentMap('for-colleges'),
+    getPublishedInstitutionalPrograms('college'),
+    getPublicLiveSessionSummaries({ sessionCategories: ['college_special_event'] }),
+    verifyPublicUserSession(),
+  ]);
+
+  const authorizedMap = new Map<string, EnrichedLiveSession>();
+  if (userSession.authenticated && userSession.user) {
+    const supabase = await createAdminServerClient();
+    const authorized = await getAuthorizedLearnerLiveSessions(supabase, userSession.user.id);
+    for (const s of authorized) {
+      authorizedMap.set(s.id, s);
+    }
+  }
+
+  const hero = pageMap['hero'];
+
   return (
     <div>
       <PageHero
-        eyebrow="Higher Education Partnerships"
-        title="College MoUs &amp; Centers of Excellence"
-        subtitle="Empower your engineering departments with an industry-grade IoT and Embedded Systems lab, verified student internships, and faculty development."
-        breadcrumbs={[{ label: 'For Colleges' }]}
-        actions={
-          <Button href="/contact?subject=College%20MoU%20Enquiry" variant="primary">
-            Initiate Institutional MoU
-          </Button>
+        eyebrow="University & College Alliances"
+        title={hero?.title || 'For Colleges'}
+        subtitle={
+          hero?.subtitle ||
+          'Academic MoUs, technical workshops, faculty sessions, and internship cohorts for engineering institutions.'
         }
+        breadcrumbs={[{ label: 'For Colleges' }]}
       />
 
-      <section className="py-16 md:py-20">
-        <Container>
-          <SectionHeader
-            eyebrow="Partnership Pillars"
-            title="Comprehensive Academic Enablement"
-            subtitle="Bridging the gap between engineering university curricula and actual core industry hiring expectations."
-          />
+      <section className="py-14 sm:py-16 lg:py-24">
+        <Container className="space-y-12">
+          {programs.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="Institutional Programs"
+              title="College Programs Directory Ready"
+              description="Published college MoUs, faculty sessions, and campus workshops will appear here once added. Contact us to initiate an institutional conversation."
+              ctaLabel="Submit College Enquiry"
+              ctaHref="/contact"
+            />
+          ) : (
+            <InstitutionalProgramCards programs={programs} />
+          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <h3 className="text-lg font-bold font-heading text-theme-heading mb-2">Center of Excellence (CoE)</h3>
-              <p className="text-sm text-theme-body mb-4">Dedicated IoT &amp; Embedded workbench setup with professional test instruments.</p>
-              <ul className="text-xs space-y-2 text-theme-body">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Oscilloscopes &amp; Logic Analyzers</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> STM32 / ESP32 Hardware Benches</li>
-              </ul>
+          {specialEvents.length > 0 && (
+            <div className="space-y-5">
+              <div>
+                <span className="ds-meta font-semibold text-theme-link">Campus Special Sessions</span>
+                <h2 className="text-2xl font-bold font-heading text-theme-heading mt-1">
+                  Published College Special Events
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {specialEvents.map((ev) => {
+                  const authSess = authorizedMap.get(ev.id);
+                  return (
+                    <LiveSessionCard
+                      key={ev.id}
+                      session={authSess || ev}
+                      isAuthorizedViewer={Boolean(authSess)}
+                    />
+                  );
+                })}
+              </div>
             </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <h3 className="text-lg font-bold font-heading text-theme-heading mb-2">Faculty Development (FDP)</h3>
-              <p className="text-sm text-theme-body mb-4">Upgrading professors and lecturers on modern FreeRTOS, TinyML, and edge computing.</p>
-              <ul className="text-xs space-y-2 text-theme-body">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Hands-on Register-Level Labs</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Joint Certification Programs</li>
-              </ul>
+          )}
+
+          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div>
+              <h3 className="text-lg font-bold font-heading text-theme-heading">
+                Initiate a College Collaboration
+              </h3>
+              <p className="text-sm text-theme-muted mt-1">
+                Reach out to schedule guest lectures, campus workshops, or an academic MoU review.
+              </p>
             </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <h3 className="text-lg font-bold font-heading text-theme-heading mb-2">Student Internships &amp; Credits</h3>
-              <p className="text-sm text-theme-body mb-4">Structured semester internship approvals, major project guides, and placement mentoring.</p>
-              <ul className="text-xs space-y-2 text-theme-body">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Approved College NOC Process</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Industry Capstone Mentorship</li>
-              </ul>
-            </div>
+            <Link href="/contact" className="shrink-0">
+              <Button>Send College Enquiry</Button>
+            </Link>
           </div>
         </Container>
       </section>
     </div>
   );
 }
-

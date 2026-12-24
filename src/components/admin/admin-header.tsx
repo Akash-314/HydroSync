@@ -42,7 +42,7 @@ export function AdminHeader({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-theme-border/80 bg-theme-surface/90 dark:bg-brand-dark-bg/90 backdrop-blur-md px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-theme-border bg-theme-surface dark:bg-theme-bg-alt px-4 sm:px-6 lg:px-8">
       {/* Left: Hamburger + Page Breadcrumb */}
       <div className="flex items-center gap-3 sm:gap-4">
         <button
@@ -65,7 +65,7 @@ export function AdminHeader({
               </React.Fragment>
             ))}
           </div>
-          <h2 className="text-base sm:text-lg font-bold font-heading text-theme-heading dark:text-brand-dark-heading leading-tight">
+          <h2 className="text-base sm:text-lg font-bold font-heading text-theme-heading dark:text-theme-heading leading-tight">
             {title}
           </h2>
         </div>
@@ -88,7 +88,7 @@ export function AdminHeader({
             onClick={() => setUserDropdown(!userDropdown)}
             className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-lg border border-theme-border/80 hover:bg-theme-bg transition-colors"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-primary/10 text-brand-primary dark:bg-brand-midnight-azure/20 dark:text-brand-midnight-azure font-bold text-xs">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-theme-link/10 text-theme-link font-bold text-xs">
               {(adminName || 'Admin').charAt(0).toUpperCase()}
             </div>
             <div className="hidden md:flex flex-col text-left">
@@ -107,7 +107,7 @@ export function AdminHeader({
                 onClick={() => setUserDropdown(false)}
                 className="fixed inset-0 z-40"
               />
-              <div className="absolute right-0 mt-2 w-56 rounded-xl border border-theme-border bg-theme-surface dark:bg-brand-dark-surface p-2 shadow-xl z-50">
+              <div className="absolute right-0 mt-2 w-56 rounded-xl border border-theme-border bg-theme-surface dark:bg-theme-surface p-2 shadow-md z-50">
                 <div className="px-3 py-2 border-b border-theme-border/60">
                   <p className="text-xs font-bold text-theme-heading">
                     {adminName || 'Administrator'}

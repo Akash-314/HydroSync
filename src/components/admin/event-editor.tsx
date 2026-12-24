@@ -2,10 +2,18 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Trash2, CheckCircle2, AlertCircle, Download, Users, Calendar, MapPin, Video } from 'lucide-react';
-import Link from 'next/link';
+import { Trash2, Download, Users, Calendar, MapPin, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { EventRow, EventRegistrationRow } from '@/lib/supabase/types';
+import {
+  EditorTopBar,
+  StatusAlert,
+  CollapsibleGroup,
+  FieldLabel,
+  MediaUploadField,
+  StringListInput,
+} from '@/components/admin/cms-ui';
+import { toSlug } from '@/lib/cms/validators';
+import type { ContentStatus, EventRow, EventRegistrationRow } from '@/lib/supabase/types';
 
 export function EventEditor({
   initialEvent,
@@ -18,55 +26,91 @@ export function EventEditor({
 }) {
   const router = useRouter();
   const [loading, setLoading] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [message, setMessage] = React.useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+  const initialStatus: ContentStatus =
+    initialEvent?.status || (initialEvent?.is_open ? 'published' : 'draft');
+
+  // Essential identity
   const [title, setTitle] = React.useState(initialEvent?.title || '');
   const [slug, setSlug] = React.useState(initialEvent?.slug || '');
-  const [eventType, setEventType] = React.useState<EventRow['event_type']>(initialEvent?.event_type || 'Workshop');
+  const [slugEdited, setSlugEdited] = React.useState(Boolean(initialEvent?.slug));
+  const [status, setStatus] = React.useState<ContentStatus>(initialStatus);
+
+  // Optional fields — no fabricated defaults
+  const [category, setCategory] = React.useState(initialEvent?.category || '');
+  const [eventType, setEventType] = React.useState(initialEvent?.event_type || '');
+  const [description, setDescription] = React.useState(initialEvent?.description || '');
+  const [coverImageUrl, setCoverImageUrl] = React.useState(initialEvent?.cover_image_url || '');
+
+  // Schedule & Venue
   const [startDate, setStartDate] = React.useState(
     initialEvent?.start_date ? new Date(initialEvent.start_date).toISOString().slice(0, 16) : ''
   );
   const [endDate, setEndDate] = React.useState(
     initialEvent?.end_date ? new Date(initialEvent.end_date).toISOString().slice(0, 16) : ''
   );
-  const [venue, setVenue] = React.useState(initialEvent?.venue || 'HydroSync IoT Lab, Ground Floor / Virtual Studio');
-  const [mode, setMode] = React.useState<EventRow['mode']>(initialEvent?.mode || 'Hybrid');
+  const [eventTime, setEventTime] = React.useState(initialEvent?.event_time || '');
+  const [venue, setVenue] = React.useState(initialEvent?.venue || '');
+  const [mode, setMode] = React.useState(initialEvent?.mode || '');
+  const [registrationDeadline, setRegistrationDeadline] = React.useState(
+    initialEvent?.registration_deadline
+      ? new Date(initialEvent.registration_deadline).toISOString().slice(0, 16)
+      : ''
+  );
+  const [registrationLink, setRegistrationLink] = React.useState(initialEvent?.registration_link || '');
+  const [maxSeats, setMaxSeats] = React.useState(
+    initialEvent?.max_seats !== null && initialEvent?.max_seats !== undefined
+      ? String(initialEvent.max_seats)
+      : ''
+  );
+  const [isOpen, setIsOpen] = React.useState(initialEvent?.is_open ?? false);
+
+  // Speaker & Gallery
   const [speakerName, setSpeakerName] = React.useState(initialEvent?.speaker_name || '');
   const [speakerTitle, setSpeakerTitle] = React.useState(initialEvent?.speaker_title || '');
-  const [description, setDescription] = React.useState(initialEvent?.description || '');
-  const [maxSeats, setMaxSeats] = React.useState(initialEvent?.max_seats || 50);
-  const [isOpen, setIsOpen] = React.useState(initialEvent?.is_open ?? true);
+  const [galleryUrls, setGalleryUrls] = React.useState<string[]>(
+    Array.isArray(initialEvent?.gallery_urls) ? initialEvent.gallery_urls : []
+  );
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (isNew) {
-      setSlug(
-        val
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)+/g, '')
-      );
+    if (isNew && !slugEdited) {
+      setSlug(toSlug(val));
     }
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persistEvent = async (targetStatus: ContentStatus) => {
     setLoading(true);
     setMessage(null);
 
+    if (!title.trim()) {
+      setMessage({ text: 'Event title is required.', type: 'error' });
+      setLoading(false);
+      return;
+    }
+
     const payload = {
-      title,
-      slug,
-      event_type: eventType,
-      start_date: startDate ? new Date(startDate).toISOString() : new Date().toISOString(),
+      title: title.trim(),
+      slug: (slug.trim() || toSlug(title)).toLowerCase(),
+      category: category.trim() || null,
+      event_type: eventType.trim() || null,
+      description: description.trim() || null,
+      cover_image_url: coverImageUrl.trim() || null,
+      start_date: startDate ? new Date(startDate).toISOString() : null,
       end_date: endDate ? new Date(endDate).toISOString() : null,
-      venue,
-      mode,
-      speaker_name: speakerName || null,
-      speaker_title: speakerTitle || null,
-      description,
-      max_seats: Number(maxSeats),
-      is_open: isOpen,
+      event_time: eventTime.trim() || null,
+      venue: venue.trim() || null,
+      mode: mode.trim() || null,
+      registration_deadline: registrationDeadline ? new Date(registrationDeadline).toISOString() : null,
+      registration_link: registrationLink.trim() || null,
+      max_seats: maxSeats.trim() !== '' ? Number(maxSeats) : null,
+      speaker_name: speakerName.trim() || null,
+      speaker_title: speakerTitle.trim() || null,
+      gallery_urls: galleryUrls.length > 0 ? galleryUrls : [],
+      is_open: targetStatus === 'published' ? isOpen : false,
+      status: targetStatus,
     };
 
     try {
@@ -84,7 +128,17 @@ export function EventEditor({
         throw new Error(data.message || 'Failed to save event');
       }
 
-      setMessage({ text: isNew ? 'Event published successfully!' : 'Event updated successfully!', type: 'success' });
+      setStatus(targetStatus);
+      setMessage({
+        text:
+          targetStatus === 'published'
+            ? 'Event published to public catalog.'
+            : targetStatus === 'archived'
+              ? 'Event archived.'
+              : 'Draft saved safely.',
+        type: 'success',
+      });
+
       if (isNew && data.event?.id) {
         router.push(`/admin/events/${data.event.id}`);
       } else {
@@ -98,359 +152,412 @@ export function EventEditor({
   };
 
   const handleDelete = async () => {
-    if (!initialEvent?.id) return;
-    if (!confirm('Are you sure you want to delete this event? This action cannot be undone.')) return;
-
+    if (!initialEvent?.id || !confirm('Are you sure you want to permanently delete this event?')) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/events/${initialEvent.id}`, { method: 'DELETE' });
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to delete event');
-      }
+      if (!data.success) throw new Error(data.message);
       router.push('/admin/events');
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Delete failed');
+      setMessage({ text: err instanceof Error ? err.message : 'Delete error', type: 'error' });
       setLoading(false);
     }
   };
 
-  const exportRegistrationsCsv = () => {
-    if (!initialRegistrations.length) return;
-    const headers = ['Full Name', 'Email', 'Phone', 'College', 'Session Type', 'Registered At'];
+  const handleExportRegistrations = () => {
+    const headers = ['Registration ID', 'Full Name', 'Email', 'Phone', 'Institution', 'Attendees', 'Status', 'Registered Date'];
     const rows = initialRegistrations.map((r) => [
+      r.registration_id,
       `"${(r.full_name || '').replace(/"/g, '""')}"`,
-      `"${(r.email || '').replace(/"/g, '""')}"`,
-      `"${(r.phone || '').replace(/"/g, '""')}"`,
+      r.email,
+      r.phone,
       `"${(r.college || '').replace(/"/g, '""')}"`,
-      `"${(r.session_type || '').replace(/"/g, '""')}"`,
-      `"${r.created_at}"`,
+      r.number_of_attendees,
+      r.status,
+      new Date(r.created_at).toLocaleDateString(),
     ]);
-
-    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${slug}-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
+    const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug || 'event'}-registrations.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme-border">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/events">
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0 rounded-lg">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-secondary">
-              {isNew ? 'Publish Event' : 'Edit Event'}
-            </span>
-            <h1 className="text-2xl font-bold font-heading text-theme-heading tracking-tight mt-0.5">
-              {isNew ? 'Create New Workshop / Masterclass' : title}
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!isNew && (
-            <Button variant="outline" onClick={handleDelete} disabled={loading} className="gap-2 text-xs text-red-500 hover:text-red-600 hover:border-red-500/30">
+    <div className="space-y-6 pb-16">
+      <EditorTopBar
+        backHref="/admin/events"
+        backLabel="Back to Events"
+        title={isNew ? 'Create Event' : initialEvent?.title || 'Edit Event'}
+        subtitle="Only Title and Start Date or Registration Availability are required to publish. Leave unneeded fields empty."
+        status={status}
+        loading={loading}
+        previewOpen={previewOpen}
+        onTogglePreview={() => setPreviewOpen(!previewOpen)}
+        onSaveDraft={() => persistEvent('draft')}
+        onPublish={() => persistEvent('published')}
+        onArchive={isNew ? undefined : () => persistEvent('archived')}
+        extraActions={
+          !isNew && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDelete}
+              disabled={loading}
+              className="gap-1.5 text-red-500 hover:bg-red-500/10 hover:text-red-600 border-red-500/20"
+            >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete</span>
+              Delete
             </Button>
-          )}
-          <Button onClick={handleSave} disabled={loading} className="gap-2 text-xs">
-            <Save className="h-3.5 w-3.5" />
-            <span>{loading ? 'Saving...' : 'Save & Publish'}</span>
-          </Button>
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {message && (
-        <div
-          className={`p-3 rounded-xl border flex items-center gap-2 text-xs ${
-            message.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-              : 'bg-red-500/10 border-red-500/20 text-red-400'
-          }`}
-        >
-          {message.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-          <span>{message.text}</span>
+      <StatusAlert message={message} />
+
+      {previewOpen && (
+        <div className="rounded-2xl border-2 border-brand-primary/30 bg-theme-surface p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-theme-border pb-3">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-theme-link">
+              Public Event Preview (Only populated fields appear)
+            </span>
+            <span className="text-[11px] font-mono text-theme-muted">
+              /events#{slug || 'slug'}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-theme-border bg-theme-bg p-6 space-y-4">
+            {coverImageUrl && (
+              <img src={coverImageUrl} alt={title} className="w-full max-h-60 object-cover rounded-lg" />
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {eventType && (
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-theme-link/10 text-theme-link border border-brand-primary/20">
+                  {eventType}
+                </span>
+              )}
+              {category && (
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono text-theme-muted bg-theme-surface border border-theme-border">
+                  {category}
+                </span>
+              )}
+            </div>
+            <h3 className="text-xl font-bold font-heading text-theme-heading">
+              {title || 'Untitled Event'}
+            </h3>
+            {description && <p className="text-sm text-theme-body whitespace-pre-line">{description}</p>}
+            <div className="flex flex-wrap gap-4 text-xs text-theme-muted">
+              {startDate && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5" />
+                  {new Date(startDate).toLocaleString()}
+                </span>
+              )}
+              {venue && (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5" />
+                  {venue}
+                </span>
+              )}
+              {mode && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Video className="h-3.5 w-3.5" />
+                  {mode}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h2 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Event Details &amp; Agenda
-            </h2>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Event Title *
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="e.g. Hands-On STM32 FreeRTOS Boot Camp"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                URL Slug *
-              </label>
-              <input
-                type="text"
-                required
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                placeholder="hands-on-stm32-freertos-bootcamp"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Event Format / Type
-                </label>
-                <select
-                  value={eventType}
-                  onChange={(e) => setEventType(e.target.value as EventRow['event_type'])}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                >
-                  <option value="Workshop">Workshop</option>
-                  <option value="Masterclass">Masterclass</option>
-                  <option value="Bootcamp">Bootcamp</option>
-                  <option value="Webinar">Webinar</option>
-                  <option value="Event">Event</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Delivery Mode
-                </label>
-                <select
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as EventRow['mode'])}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                >
-                  <option value="Hybrid">Hybrid (Lab + Online)</option>
-                  <option value="In-Person">In-Person Only</option>
-                  <option value="Online">Online Only (Webinar/Live Stream)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Physical / Virtual Venue
-              </label>
-              <input
-                type="text"
-                value={venue}
-                onChange={(e) => setVenue(e.target.value)}
-                placeholder="HydroSync IoT Lab / Zoom Conference Room"
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Start Date &amp; Time *
-                </label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  End Date &amp; Time (Optional)
-                </label>
-                <input
-                  type="datetime-local"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Full Description &amp; What Attendees Will Learn
-              </label>
-              <textarea
-                rows={5}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Comprehensive overview of topics covered, prerequisites, hardware kits provided, schedule outline..."
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h2 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Keynote Speaker / Lead Instructor
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Speaker Full Name
-                </label>
-                <input
-                  type="text"
-                  value={speakerName}
-                  onChange={(e) => setSpeakerName(e.target.value)}
-                  placeholder="e.g. Er. Ankit Varma"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-theme-heading mb-1">
-                  Speaker Designation / Credentials
-                </label>
-                <input
-                  type="text"
-                  value={speakerTitle}
-                  onChange={(e) => setSpeakerTitle(e.target.value)}
-                  placeholder="Lead Embedded Architect, HydroSync"
-                  className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Registered Participants Section */}
-          {!isNew && (
-            <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-theme-border">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-brand-secondary" />
-                  <h2 className="text-sm font-bold text-theme-heading">
-                    Registered Attendees ({initialRegistrations.length})
-                  </h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-5">
+          {/* 1. Basic Information */}
+          <CollapsibleGroup
+            title="Basic Information"
+            description="Core event identity, category, and optional cover visual."
+            defaultOpen
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Event Title" required />
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="e.g. Embedded Rust & STM32 Workshop"
+                    className="ds-input"
+                  />
                 </div>
+                <div>
+                  <FieldLabel label="URL Slug" helper="Auto-generated if left blank" />
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugEdited(true);
+                      setSlug(e.target.value);
+                    }}
+                    placeholder="embedded-rust-stm32-workshop"
+                    className="ds-input font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Event Type" />
+                  <input
+                    type="text"
+                    value={eventType}
+                    onChange={(e) => setEventType(e.target.value)}
+                    placeholder="e.g. Workshop, Seminar, BootCamp"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Category / Topic" />
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="e.g. IoT & Edge AI"
+                    className="ds-input"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <FieldLabel label="Event Description" />
+                <textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Optional overview of agenda, topics, and takeaways..."
+                  className="ds-textarea"
+                />
+              </div>
+
+              <MediaUploadField
+                label="Event Cover Image"
+                value={coverImageUrl}
+                onChange={setCoverImageUrl}
+                bucket="gallery"
+                folder="events"
+              />
+            </div>
+          </CollapsibleGroup>
+
+          {/* 2. Schedule, Venue & Registration */}
+          <CollapsibleGroup
+            title="Schedule, Venue & Registration"
+            description="All timing, venue, deadline, and registration configuration options."
+            defaultOpen={Boolean(startDate || venue || mode || registrationLink)}
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <FieldLabel label="Start Date & Time" />
+                  <input
+                    type="datetime-local"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="End Date & Time" />
+                  <input
+                    type="datetime-local"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Display Time Label" />
+                  <input
+                    type="text"
+                    value={eventTime}
+                    onChange={(e) => setEventTime(e.target.value)}
+                    placeholder="e.g. 10:00 AM – 4:00 PM IST"
+                    className="ds-input"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Venue / Virtual Platform" />
+                  <input
+                    type="text"
+                    value={venue}
+                    onChange={(e) => setVenue(e.target.value)}
+                    placeholder="Optional physical address or Zoom/Meet platform"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Delivery Mode" />
+                  <input
+                    type="text"
+                    value={mode}
+                    onChange={(e) => setMode(e.target.value)}
+                    placeholder="e.g. Offline, Online, Hybrid"
+                    className="ds-input"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <FieldLabel label="Registration Deadline" />
+                  <input
+                    type="datetime-local"
+                    value={registrationDeadline}
+                    onChange={(e) => setRegistrationDeadline(e.target.value)}
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Seat Capacity" />
+                  <input
+                    type="number"
+                    min="1"
+                    value={maxSeats}
+                    onChange={(e) => setMaxSeats(e.target.value)}
+                    placeholder="Optional limit"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="External Registration URL" />
+                  <input
+                    type="url"
+                    value={registrationLink}
+                    onChange={(e) => setRegistrationLink(e.target.value)}
+                    placeholder="Optional external link"
+                    className="ds-input"
+                  />
+                </div>
+              </div>
+            </div>
+          </CollapsibleGroup>
+
+          {/* 3. Speaker & Gallery */}
+          <CollapsibleGroup
+            title="Speaker & Supporting Media"
+            description="Optional speaker details and extra photo URLs."
+            defaultOpen={Boolean(speakerName || galleryUrls.length > 0)}
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FieldLabel label="Speaker / Instructor Name" />
+                  <input
+                    type="text"
+                    value={speakerName}
+                    onChange={(e) => setSpeakerName(e.target.value)}
+                    placeholder="Optional speaker name"
+                    className="ds-input"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Speaker Title & Affiliation" />
+                  <input
+                    type="text"
+                    value={speakerTitle}
+                    onChange={(e) => setSpeakerTitle(e.target.value)}
+                    placeholder="Optional role or organization"
+                    className="ds-input"
+                  />
+                </div>
+              </div>
+
+              <StringListInput
+                label="Additional Gallery Image URLs"
+                items={galleryUrls}
+                onChange={setGalleryUrls}
+                placeholder="Paste verified image URL..."
+              />
+            </div>
+          </CollapsibleGroup>
+        </div>
+
+        {/* Right Sidebar */}
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-4">
+            <h2 className="text-sm font-bold font-heading text-theme-heading uppercase tracking-wider border-b border-theme-border pb-3">
+              Registration & Visibility
+            </h2>
+
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-theme-border bg-theme-bg/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isOpen}
+                onChange={(e) => setIsOpen(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded accent-brand-primary"
+              />
+              <div>
+                <span className="text-sm font-semibold text-theme-heading block">Accepting Registrations</span>
+                <span className="text-[11px] text-theme-muted">
+                  Enable live participant registration on the public Events page once published.
+                </span>
+              </div>
+            </label>
+          </div>
+
+          {!isNew && (
+            <div className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-theme-border pb-3">
+                <h2 className="text-sm font-bold font-heading text-theme-heading uppercase tracking-wider flex items-center gap-2">
+                  <Users className="h-4 w-4 text-brand-secondary" />
+                  Participants ({initialRegistrations.length})
+                </h2>
                 {initialRegistrations.length > 0 && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={exportRegistrationsCsv}
-                    className="gap-1.5 text-xs h-8"
+                    onClick={handleExportRegistrations}
+                    className="h-7 px-2 text-[11px] gap-1"
                   >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Export CSV</span>
+                    <Download className="h-3 w-3" />
+                    CSV
                   </Button>
                 )}
               </div>
 
               {initialRegistrations.length === 0 ? (
-                <p className="text-xs text-theme-muted py-6 text-center">
-                  No registrations recorded yet for this event.
+                <p className="text-xs text-theme-muted py-4 text-center">
+                  No participant registrations recorded for this event yet.
                 </p>
               ) : (
-                <div className="overflow-x-auto max-h-80 overflow-y-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-theme-bg/60 border-b border-theme-border text-theme-muted uppercase font-mono tracking-wider text-[10px] sticky top-0">
-                      <tr>
-                        <th className="py-2.5 px-3">Attendee</th>
-                        <th className="py-2.5 px-3">Contact</th>
-                        <th className="py-2.5 px-3">College / Dept</th>
-                        <th className="py-2.5 px-3">Registered</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-theme-border/60">
-                      {initialRegistrations.map((reg) => (
-                        <tr key={reg.id} className="hover:bg-theme-bg/50">
-                          <td className="py-2.5 px-3 font-semibold text-theme-heading">
-                            {reg.full_name}
-                          </td>
-                          <td className="py-2.5 px-3 text-theme-muted">
-                            <div>{reg.email}</div>
-                            <div className="text-[11px] font-mono">{reg.phone}</div>
-                          </td>
-                          <td className="py-2.5 px-3 text-theme-muted">
-                            <div>{reg.college || '—'}</div>
-                            <div className="text-[10px]">{reg.session_type || ''}</div>
-                          </td>
-                          <td className="py-2.5 px-3 text-theme-muted text-[11px] font-mono">
-                            {new Date(reg.created_at).toLocaleDateString('en-IN', {
-                              month: 'short',
-                              day: 'numeric',
-                            })}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                  {initialRegistrations.map((reg) => (
+                    <div key={reg.id} className="p-3 rounded-xl border border-theme-border bg-theme-bg/40 text-xs">
+                      <div className="flex justify-between font-semibold text-theme-heading">
+                        <span>{reg.full_name}</span>
+                        <span className="font-mono text-[10px] text-theme-link">{reg.registration_id}</span>
+                      </div>
+                      <p className="text-theme-muted text-[11px] mt-0.5 truncate">
+                        {reg.email} · {reg.phone}
+                      </p>
+                      <p className="text-theme-muted text-[11px] mt-0.5">{reg.college}</p>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           )}
         </div>
-
-        {/* Sidebar Settings */}
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-theme-border bg-theme-surface p-5 space-y-4">
-            <h3 className="text-sm font-bold text-theme-heading border-b border-theme-border pb-2">
-              Registration Status &amp; Capacity
-            </h3>
-
-            <div>
-              <label className="block text-xs font-semibold text-theme-heading mb-1">
-                Maximum Attendee Capacity
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={maxSeats}
-                onChange={(e) => setMaxSeats(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-theme-bg border border-theme-border text-theme-heading text-xs font-mono focus:outline-hidden focus:border-brand-primary"
-              />
-              <span className="text-[11px] text-theme-muted mt-0.5 block">
-                Total seats open across all lab hardware testbenches.
-              </span>
-            </div>
-
-            <div className="pt-2">
-              <label className="flex items-center gap-3 p-3 rounded-xl border border-theme-border bg-theme-bg/40 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isOpen}
-                  onChange={(e) => setIsOpen(e.target.checked)}
-                  className="rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
-                />
-                <div>
-                  <span className="text-xs font-semibold text-theme-heading block">
-                    Registrations Open
-                  </span>
-                  <span className="text-[11px] text-theme-muted">
-                    If unchecked, registrations are closed on public site.
-                  </span>
-                </div>
-              </label>
-            </div>
-          </div>
-        </div>
-      </form>
+      </div>
     </div>
   );
 }

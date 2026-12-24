@@ -1,7 +1,11 @@
 import * as React from 'react';
 import { CourseEditor } from '@/components/admin/course-editor';
+import { requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 
-export default function NewCoursePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function NewCoursePage() {
+  await requireAdminOrRedirect('/admin/courses/new');
   return (
     <div className="space-y-6">
       <div>

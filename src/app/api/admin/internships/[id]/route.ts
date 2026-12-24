@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
-import { INTERNSHIP_PROGRAMS as fallbackPrograms } from '@/data/internships';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import {
+  toSlug,
+  optStr,
+  optNum,
+  optArr,
+  optDate,
+  normalizeStatus,
+  validatePublishRequirements,
+} from '@/lib/cms/validators';
 
 export async function GET(
   req: NextRequest,
@@ -14,11 +21,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    const fallback = fallbackPrograms.find((p) => p.id === id);
-    return NextResponse.json({ success: true, program: fallback || null });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
@@ -28,14 +31,12 @@ export async function GET(
       .single();
 
     if (error || !data) {
-      const fallback = fallbackPrograms.find((p) => p.id === id);
-      return NextResponse.json({ success: true, program: fallback || null });
+      return NextResponse.json({ success: false, message: 'Program not found' }, { status: 404 });
     }
 
     return NextResponse.json({ success: true, program: data });
   } catch {
-    const fallback = fallbackPrograms.find((p) => p.id === id);
-    return NextResponse.json({ success: true, program: fallback || null });
+    return NextResponse.json({ success: false, message: 'Error loading program' }, { status: 500 });
   }
 }
 
@@ -49,31 +50,53 @@ export async function PUT(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
+    const status = normalizeStatus(body.status, Boolean(body.is_active));
+    const valError = validatePublishRequirements('internship', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
+
+    const title = optStr(body.title)!;
+    const slug = optStr(body.slug) || toSlug(title);
 
     const { data, error } = await client
       .from('internship_programs')
       .update({
-        title: body.title,
-        slug: body.slug,
-        domain: body.domain,
-        duration: body.duration,
-        mode: body.mode,
-        short_description: body.short_description,
-        eligibility: body.eligibility,
-        learning_outcomes: body.learning_outcomes,
-        hardware_exposure: body.hardware_exposure,
-        seats_available: Number(body.seats_available),
-        is_active: body.is_active,
+        title,
+        slug: slug.toLowerCase(),
+        category: optStr(body.category),
+        domain: optStr(body.domain),
+        cycle_id: optStr(body.cycle_id),
+        duration: optStr(body.duration),
+        mode: optStr(body.mode),
+        short_description: optStr(body.short_description),
+        detailed_description: optStr(body.detailed_description),
+        cover_image_url: optStr(body.cover_image_url),
+        eligibility: optStr(body.eligibility),
+        prerequisites: optArr(body.prerequisites),
+        benefits: optArr(body.benefits),
+        learning_outcomes: optArr(body.learning_outcomes),
+        hardware_package: optStr(body.hardware_package),
+        hardware_exposure: optArr(body.hardware_exposure),
+        technologies: optArr(body.technologies),
+        stipend_info: optStr(body.stipend_info),
+        seats_available: optNum(body.seats_available),
+        application_deadline: optDate(body.application_deadline),
+        applications_enabled: body.applications_enabled ?? true,
+        resume_required: Boolean(body.resume_required),
+        required_documents: optArr(body.required_documents),
+        custom_questions: Array.isArray(body.custom_questions) ? body.custom_questions : [],
+        display_order: optNum(body.display_order) ?? 0,
+        status,
+        is_active: status === 'published',
+        updated_by: auth.adminUser.id,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', id)
+      .or(`id.eq.${id},slug.eq.${id}`)
       .select()
       .single();
 
@@ -90,8 +113,8 @@ export async function PUT(
       adminEmail: auth.adminUser.email,
       action: 'update',
       entityType: 'internship_program',
-      entityId: id,
-      details: { title: body.title },
+      entityId: data.id,
+      details: { title, status },
     });
 
     return NextResponse.json({ success: true, program: data });
@@ -111,14 +134,10 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
-    const { error } = await client.from('internship_programs').delete().eq('id', id);
-
+    const { error } = await client.from('internship_programs').delete().or(`id.eq.${id},slug.eq.${id}`);
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }

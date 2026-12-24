@@ -1,58 +1,83 @@
 import type { Metadata } from 'next';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { SectionHeader } from '@/components/shared/section-header';
-import { CheckCircle2, ShieldCheck, Award } from 'lucide-react';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import { getPageContentMap, getPublishedCertifications } from '@/lib/supabase/services/catalog';
 
 export const metadata: Metadata = {
-  title: 'Certifications & Credentials',
-  description: 'HydroSync credentialing standards, industry curriculum rigor, and sample certificate specifications.',
+  title: 'Certifications',
+  description:
+    'Official program completion credentials and recognition standards at HydroSync Innovations LLP.',
 };
 
-export default function CertificationsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function CertificationsPage() {
+  const [pageMap, certs] = await Promise.all([
+    getPageContentMap('certifications'),
+    getPublishedCertifications(),
+  ]);
+
+  const hero = pageMap['hero'];
+
   return (
     <div>
       <PageHero
-        eyebrow="Academic &amp; Industry Standards"
-        title="Certification &amp; Credential Rigor"
-        subtitle="Every HydroSync completion credential reflects verified hands-on laboratory work, code reviews, and physical hardware demonstration."
+        eyebrow="Credentials & Standards"
+        title={hero?.title || 'Certifications'}
+        subtitle={
+          hero?.subtitle ||
+          'Published training certification information and evaluation criteria.'
+        }
         breadcrumbs={[{ label: 'Certifications' }]}
       />
 
-      <section className="py-16 md:py-20">
+      <section className="py-14 sm:py-16 lg:py-24">
         <Container>
-          <SectionHeader
-            eyebrow="Verification Benchmarks"
-            title="How HydroSync Credentials Differ"
-            subtitle="Unlike superficial video-watching certificates, our credentials require tangible proof of hardware competence."
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <Award className="h-8 w-8 text-brand-secondary mb-3" />
-              <h3 className="text-base font-bold font-heading text-theme-heading mb-2">Hardware Milestone Defense</h3>
-              <p className="text-xs text-theme-body leading-relaxed">
-                Candidates must present and defend their working hardware circuit, firmware code repository, and oscilloscope traces before mentors.
-              </p>
+          {certs.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="Credential Standards"
+              title="Certification Details Updating"
+              description="Official HydroSync credential guidelines and program certificates will appear here once published."
+              ctaLabel="Verify with Admissions"
+              ctaHref="/contact"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {certs.map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-2xl border border-theme-border bg-theme-surface p-6 space-y-4"
+                >
+                  {c.image_url && (
+                    <img
+                      src={c.image_url}
+                      alt={c.title}
+                      className="w-full rounded-xl border border-theme-border object-cover aspect-video"
+                    />
+                  )}
+                  {c.recognition_details && (
+                    <span className="inline-block text-xs font-mono text-theme-link">
+                      {c.recognition_details}
+                    </span>
+                  )}
+                  <h2 className="text-xl font-bold font-heading text-theme-heading">{c.title}</h2>
+                  {c.description && (
+                    <p className="text-sm text-theme-muted leading-relaxed whitespace-pre-line">
+                      {c.description}
+                    </p>
+                  )}
+                  {c.verification_info && (
+                    <p className="text-xs text-theme-body pt-2 border-t border-theme-border">
+                      {c.verification_info}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <ShieldCheck className="h-8 w-8 text-brand-primary dark:text-brand-midnight-azure mb-3" />
-              <h3 className="text-base font-bold font-heading text-theme-heading mb-2">Unique Certificate ID</h3>
-              <p className="text-xs text-theme-body leading-relaxed">
-                Every certificate issued features a unique serial identification number archived in our permanent registry for institutional background checks.
-              </p>
-            </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <CheckCircle2 className="h-8 w-8 text-brand-innovation-green mb-3" />
-              <h3 className="text-base font-bold font-heading text-theme-heading mb-2">College Accreditation Alignment</h3>
-              <p className="text-xs text-theme-body leading-relaxed">
-                Structured to meet AICTE, NBA, and university autonomous evaluation rubrics for industrial training and semester capstone credits.
-              </p>
-            </div>
-          </div>
+          )}
         </Container>
       </section>
     </div>
   );
 }
-

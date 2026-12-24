@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminSession } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient } from '@/lib/supabase/auth-guard';
 import { ALL_PAGES } from '@/lib/constants/pages';
 
 export async function GET() {
@@ -9,13 +8,7 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({
-      success: true,
-      pages: ALL_PAGES.map((p) => ({ ...p, sectionCount: 0, status: 'published' })),
-    });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client.from('page_contents').select('page_slug, status, updated_at');

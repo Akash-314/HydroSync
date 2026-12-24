@@ -48,8 +48,8 @@ export function NewsletterForm() {
   }
 
   return (
-    <form onSubmit={handleNewsletterSubmit} className="space-y-2">
-      <div className="flex w-full items-center gap-2">
+    <form onSubmit={handleNewsletterSubmit} className="space-y-2 w-full">
+      <div className="flex flex-col sm:flex-row w-full items-stretch sm:items-center gap-2.5">
         <input
           type="email"
           value={newsletterEmail}
@@ -61,17 +61,17 @@ export function NewsletterForm() {
           aria-label="Email address for technical newsletter"
           required
           disabled={newsletterStatus === 'loading'}
-          className="h-11 w-full sm:w-72 rounded-md border border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-surface px-4 text-xs sm:text-sm text-theme-heading dark:text-brand-dark-heading placeholder:text-theme-muted dark:placeholder:text-brand-dark-muted focus:border-brand-secondary dark:focus:border-brand-midnight-yellow focus:outline-none focus:ring-2 focus:ring-brand-secondary/20 dark:focus:ring-brand-midnight-yellow/20"
+          className="ds-input min-w-0 sm:w-72"
         />
         <Button
           type="submit"
           variant="primary"
           size="md"
           isLoading={newsletterStatus === 'loading'}
-          className="shrink-0 text-xs sm:text-sm"
+          className="shrink-0 w-full sm:w-auto"
         >
           <span>Subscribe</span>
-          <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+          <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
       {newsletterStatus === 'error' && (

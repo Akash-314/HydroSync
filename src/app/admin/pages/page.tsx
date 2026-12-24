@@ -68,7 +68,7 @@ export default function AdminPagesListPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter pages by name, path or topic..."
-          className="w-full pl-9 pr-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-hidden focus:border-brand-primary"
+          className="w-full pl-9 pr-3 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-heading text-xs focus:outline-none focus:ring-2 focus:ring-theme-link/20 focus:border-theme-link"
         />
       </div>
 
@@ -80,7 +80,7 @@ export default function AdminPagesListPage() {
           {filtered.map((p) => (
             <div
               key={p.slug}
-              className="p-5 rounded-2xl border border-theme-border bg-theme-surface hover:border-brand-primary/40 transition-all flex flex-col justify-between shadow-xs group"
+              className="p-5 rounded-2xl border border-theme-border bg-theme-surface hover:border-theme-link/40 transition-all flex flex-col justify-between shadow-xs group"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -93,7 +93,7 @@ export default function AdminPagesListPage() {
                   </span>
                 </div>
 
-                <h3 className="text-sm font-bold font-heading text-theme-heading mt-2.5 group-hover:text-brand-primary transition-colors">
+                <h3 className="text-sm font-bold font-heading text-theme-heading mt-2.5 group-hover:text-theme-link transition-colors">
                   {p.name}
                 </h3>
                 <p className="text-xs text-theme-muted mt-1 line-clamp-2">

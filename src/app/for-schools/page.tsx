@@ -1,67 +1,111 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PageHero } from '@/components/shared/page-hero';
 import { Container } from '@/components/ui/container';
-import { SectionHeader } from '@/components/shared/section-header';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2 } from 'lucide-react';
+import { ContentEmptyState } from '@/components/shared/content-empty-state';
+import { InstitutionalProgramCards } from '@/components/public/institutional-program-cards';
+import { LiveSessionCard, type EnrichedLiveSession } from '@/components/shared/live-session-card';
+import {
+  getPageContentMap,
+  getPublishedInstitutionalPrograms,
+  getPublicLiveSessionSummaries,
+} from '@/lib/supabase/services/catalog';
+import { verifyPublicUserSession } from '@/lib/supabase/auth-guard';
+import { createAdminServerClient } from '@/lib/supabase/server-auth';
+import { getAuthorizedLearnerLiveSessions } from '@/lib/supabase/services/learner-portal';
 
 export const metadata: Metadata = {
-  title: 'For Schools - STEM & Atal Tinkering Labs',
-  description: 'Atal Tinkering Lab (ATL) setup, robotics curriculum for grades 6-12, and hands-on science innovation.',
+  title: 'Programs for Schools',
+  description:
+    'STEM, robotics, electronics, and hands-on workshops for K-12 schools managed by HydroSync Innovations LLP.',
 };
 
-export default function ForSchoolsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function ForSchoolsPage() {
+  const [pageMap, programs, specialEvents, userSession] = await Promise.all([
+    getPageContentMap('for-schools'),
+    getPublishedInstitutionalPrograms('school'),
+    getPublicLiveSessionSummaries({ sessionCategories: ['school_special_event'] }),
+    verifyPublicUserSession(),
+  ]);
+
+  const authorizedMap = new Map<string, EnrichedLiveSession>();
+  if (userSession.authenticated && userSession.user) {
+    const supabase = await createAdminServerClient();
+    const authorized = await getAuthorizedLearnerLiveSessions(supabase, userSession.user.id);
+    for (const s of authorized) {
+      authorizedMap.set(s.id, s);
+    }
+  }
+
+  const hero = pageMap['hero'];
+
   return (
     <div>
       <PageHero
-        eyebrow="K-12 STEM Innovation"
-        title="Experiential STEM &amp; Atal Tinkering Labs"
-        subtitle="Turnkey laboratory setup, teacher training, and age-graded robotics curriculum aligned with national innovation guidelines."
-        breadcrumbs={[{ label: 'For Schools' }]}
-        actions={
-          <Button href="/contact?subject=School%20ATL%20Collaboration" variant="primary">
-            Request School Consultation
-          </Button>
+        eyebrow="K-12 & STEM Outreach"
+        title={hero?.title || 'For Schools'}
+        subtitle={
+          hero?.subtitle ||
+          'STEM labs, robotics modules, and hands-on electronics programs designed for partner schools.'
         }
+        breadcrumbs={[{ label: 'For Schools' }]}
       />
 
-      <section className="py-16 md:py-20">
-        <Container>
-          <SectionHeader
-            eyebrow="ATL Lab Deliverables"
-            title="Complete School Robotics &amp; Maker Infrastructure"
-            subtitle="Everything required to establish and run an active, award-winning school tinkering laboratory."
-          />
+      <section className="py-14 sm:py-16 lg:py-24">
+        <Container className="space-y-12">
+          {programs.length === 0 ? (
+            <ContentEmptyState
+              eyebrow="School Partnerships"
+              title="School Program Catalogue Ready"
+              description="Published K-12 STEM workshops and robotics lab programs will appear here once added. Contact us to request a school partnership proposal."
+              ctaLabel="Submit School Enquiry"
+              ctaHref="/contact"
+            />
+          ) : (
+            <InstitutionalProgramCards programs={programs} />
+          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <h3 className="text-lg font-bold font-heading text-theme-heading mb-2">Equipment &amp; Hardware</h3>
-              <p className="text-sm text-theme-body mb-4">3D printers, soldering stations, electronic toolkits, and modular robotics kits.</p>
-              <ul className="text-xs space-y-2 text-theme-body">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> NITI Aayog Compliant Packages</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Safe Low-Voltage Electronics</li>
-              </ul>
+          {specialEvents.length > 0 && (
+            <div className="space-y-5">
+              <div>
+                <span className="ds-meta font-semibold text-theme-link">School Outreach Events</span>
+                <h2 className="text-2xl font-bold font-heading text-theme-heading mt-1">
+                  Published School Special Events
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {specialEvents.map((ev) => {
+                  const authSess = authorizedMap.get(ev.id);
+                  return (
+                    <LiveSessionCard
+                      key={ev.id}
+                      session={authSess || ev}
+                      isAuthorizedViewer={Boolean(authSess)}
+                    />
+                  );
+                })}
+              </div>
             </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <h3 className="text-lg font-bold font-heading text-theme-heading mb-2">Curriculum Grades 6–12</h3>
-              <p className="text-sm text-theme-body mb-4">Graded lesson plans starting from block coding to Python and microcontrollers.</p>
-              <ul className="text-xs space-y-2 text-theme-body">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Teacher Handbooks &amp; Worksheets</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Annual Project Milestones</li>
-              </ul>
+          )}
+
+          <div className="rounded-2xl border border-theme-border bg-theme-surface p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div>
+              <h3 className="text-lg font-bold font-heading text-theme-heading">
+                Request a School Collaboration
+              </h3>
+              <p className="text-sm text-theme-muted mt-1">
+                Connect with our academic outreach coordinators for customized K-12 STEM workshops or lab setups.
+              </p>
             </div>
-            <div className="p-6 rounded-xl border border-theme-border bg-theme-surface">
-              <h3 className="text-lg font-bold font-heading text-theme-heading mb-2">Teacher Training &amp; Mentorship</h3>
-              <p className="text-sm text-theme-body mb-4">Continuous faculty empowerment so internal educators can confidently guide students.</p>
-              <ul className="text-xs space-y-2 text-theme-body">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> On-campus Master Trainers</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-innovation-green" /> Inter-school Science Fair Prep</li>
-              </ul>
-            </div>
+            <Link href="/contact" className="shrink-0">
+              <Button>Send School Enquiry</Button>
+            </Link>
           </div>
         </Container>
       </section>
     </div>
   );
 }
-

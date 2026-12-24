@@ -8,19 +8,19 @@ import { siteConfig } from '@/config/site';
 
 export function Footer() {
   return (
-    <footer className="border-t border-theme-border dark:border-brand-dark-border bg-theme-surface dark:bg-brand-dark-bg text-theme-body dark:text-brand-dark-body transition-colors">
+    <footer className="w-full min-w-0 border-t border-theme-border bg-theme-surface dark:bg-theme-bg text-theme-body transition-colors">
       {/* 1. Newsletter Subscription Band */}
-      <div className="border-b border-theme-border/60 dark:border-brand-dark-border/60 py-10 bg-brand-light-bg/50 dark:bg-brand-dark-bg-alt/70">
+      <div className="border-b border-theme-divider py-12 bg-theme-bg dark:bg-theme-bg-alt">
         <Container className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <div className="max-w-xl text-center lg:text-left">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-secondary dark:text-brand-midnight-azure">
+            <span className="ds-meta font-semibold text-theme-link dark:text-brand-midnight-yellow">
               Engineering Dispatch
             </span>
-            <h3 className="text-lg sm:text-xl font-bold font-heading text-theme-heading dark:text-brand-dark-heading mt-1">
+            <h3 className="ds-card-title mt-1.5">
               Subscribe to Engineering &amp; IoT Technical Insights
             </h3>
-            <p className="mt-1.5 text-xs sm:text-sm text-theme-body dark:text-brand-dark-body leading-relaxed">
-              Updates on new embedded firmware workshops, student hardware project showcases, and institutional innovation programs.
+            <p className="mt-1.5 ds-support leading-relaxed">
+              Updates on embedded firmware workshops, project showcases, and institutional programs.
             </p>
           </div>
 
@@ -126,12 +126,12 @@ export function Footer() {
             <h4 className="text-xs font-bold uppercase tracking-wider text-theme-heading dark:text-brand-dark-heading font-heading">
               Quick Navigation
             </h4>
-            <ul className="grid grid-cols-2 gap-2 text-xs">
+            <ul className="grid grid-cols-2 gap-2.5 text-[13px] sm:text-sm">
               {siteConfig.footerQuickLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-theme-body dark:text-brand-dark-secondary hover:text-brand-secondary dark:hover:text-brand-midnight-azure transition-colors inline-block py-0.5"
+                    className="text-theme-body hover:text-theme-link transition-colors inline-block py-0.5"
                   >
                     {link.label}
                   </Link>
@@ -140,7 +140,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/apply"
-                  className="font-semibold text-brand-secondary dark:text-brand-midnight-yellow hover:underline inline-block py-0.5"
+                  className="font-semibold text-theme-link dark:text-brand-midnight-yellow hover:underline inline-block py-0.5"
                 >
                   Apply Now &rarr;
                 </Link>
@@ -150,15 +150,15 @@ export function Footer() {
 
           {/* Column 3: Policy & Compliance Links (3 Cols) */}
           <div className="lg:col-span-3 space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-theme-heading dark:text-brand-dark-heading font-heading">
+            <h4 className="ds-meta font-semibold text-theme-heading">
               Governance &amp; Policies
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-2 text-[13px] sm:text-sm">
               {siteConfig.footerPolicyLinks.map((policy) => (
                 <li key={policy.href}>
                   <Link
                     href={policy.href}
-                    className="text-theme-body dark:text-brand-dark-secondary hover:text-brand-secondary dark:hover:text-brand-midnight-azure transition-colors inline-block py-0.5"
+                    className="text-theme-body hover:text-theme-link transition-colors inline-block py-0.5"
                   >
                     {policy.label}
                   </Link>
@@ -166,18 +166,18 @@ export function Footer() {
               ))}
               <li>
                 <Link
-                  href="/admin/login"
-                  className="font-medium text-theme-muted hover:text-brand-secondary dark:hover:text-brand-midnight-yellow transition-colors inline-block py-0.5"
+                  href="/login"
+                  className="font-medium text-theme-muted hover:text-theme-link dark:hover:text-brand-midnight-yellow transition-colors inline-block py-0.5"
                 >
-                  Staff / Admin Sign In →
+                  Account Sign In &rarr;
                 </Link>
               </li>
               <li>
                 <Link
                   href="/signup"
-                  className="font-medium text-theme-muted hover:text-brand-secondary dark:hover:text-brand-midnight-yellow transition-colors inline-block py-0.5"
+                  className="font-medium text-theme-muted hover:text-theme-link dark:hover:text-brand-midnight-yellow transition-colors inline-block py-0.5"
                 >
-                  Create Account / Register →
+                  Create Account / Register &rarr;
                 </Link>
               </li>
             </ul>

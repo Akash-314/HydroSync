@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
 
-const ALLOWED_BUCKETS = ['public-assets', 'project-media', 'gallery', 'application-attachments'];
+const ALLOWED_BUCKETS = [
+  'service-pdfs',
+  'team-photos',
+  'gallery',
+  'program-media',
+  'lecture-resources',
+  'live-session-thumbnails',
+  'application-attachments',
+  'public-assets',
+  'project-media',
+];
 
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminSession();
@@ -10,10 +19,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, files: [] });
-  }
+  const client = await getAdminDbClient();
 
   const { searchParams } = new URL(req.url);
   const bucket = searchParams.get('bucket') || 'public-assets';
@@ -55,10 +61,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const formData = await req.formData();
@@ -74,9 +77,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Invalid bucket' }, { status: 400 });
     }
 
-    // Size limit: 10MB
-    if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json({ success: false, message: 'File size exceeds 10MB limit' }, { status: 400 });
+    // Size limit: 50MB for lecture-resources, 25MB for gallery/program-media/project-media, 20MB service-pdfs, 10MB others
+    const maxBytes =
+      bucket === 'lecture-resources'
+        ? 50 * 1024 * 1024
+        : bucket === 'gallery' || bucket === 'program-media' || bucket === 'project-media'
+          ? 25 * 1024 * 1024
+          : bucket === 'service-pdfs' || bucket === 'public-assets'
+            ? 20 * 1024 * 1024
+            : 10 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      return NextResponse.json(
+        { success: false, message: `File size exceeds maximum ${Math.round(maxBytes / (1024 * 1024))}MB limit for ${bucket}.` },
+        { status: 400 }
+      );
     }
 
     const ext = file.name.split('.').pop() || '';
@@ -131,10 +145,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { bucket, path } = await req.json();

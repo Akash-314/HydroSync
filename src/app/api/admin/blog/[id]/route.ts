@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import {
+  toSlug,
+  optStr,
+  optNum,
+  optArr,
+  normalizeStatus,
+  validatePublishRequirements,
+} from '@/lib/cms/validators';
 
 export async function GET(
   req: NextRequest,
@@ -13,10 +20,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
@@ -46,28 +50,38 @@ export async function PUT(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
+    const status = normalizeStatus(body.status, Boolean(body.is_published));
+    const valError = validatePublishRequirements('blog', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
+
+    const title = optStr(body.title)!;
+    const slug = optStr(body.slug) || toSlug(title);
 
     const { data, error } = await client
       .from('blog_posts')
       .update({
-        title: body.title,
-        slug: body.slug,
-        excerpt: body.excerpt,
-        content: body.content,
-        cover_image_url: body.cover_image_url || null,
-        author_name: body.author_name,
-        category: body.category,
-        tags: Array.isArray(body.tags) ? body.tags : [],
-        read_time_minutes: Number(body.read_time_minutes),
-        is_published: body.is_published,
-        published_at: body.is_published ? (body.published_at || new Date().toISOString()) : null,
+        title,
+        slug: slug.toLowerCase(),
+        excerpt: optStr(body.excerpt),
+        content: optStr(body.content),
+        cover_image_url: optStr(body.cover_image_url),
+        author_name: optStr(body.author_name),
+        category: optStr(body.category),
+        tags: optArr(body.tags),
+        attachments: Array.isArray(body.attachments) ? body.attachments : [],
+        read_time_minutes: optNum(body.read_time_minutes),
+        seo_title: optStr(body.seo_title),
+        seo_description: optStr(body.seo_description),
+        status,
+        is_published: status === 'published',
+        published_at: status === 'published' ? (body.published_at || new Date().toISOString()) : null,
+        updated_by: auth.adminUser.id,
         updated_at: new Date().toISOString(),
       })
       .or(`id.eq.${id},slug.eq.${id}`)
@@ -80,14 +94,16 @@ export async function PUT(
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'update',
       resourceType: 'blog_post',
       resourceId: data.id,
-      details: { title: data.title, slug: data.slug },
+      details: { title: data.title, slug: data.slug, status },
     });
 
     try {
       revalidatePath('/blog');
+      revalidatePath(`/blog/${data.slug}`);
     } catch {}
 
     return NextResponse.json({ success: true, post: data });
@@ -107,23 +123,17 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
-    const { error } = await client
-      .from('blog_posts')
-      .delete()
-      .or(`id.eq.${id},slug.eq.${id}`);
-
+    const { error } = await client.from('blog_posts').delete().eq('id', id);
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'delete',
       resourceType: 'blog_post',
       resourceId: id,
@@ -139,4 +149,3 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

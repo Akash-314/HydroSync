@@ -1,14 +1,13 @@
 import * as React from 'react';
 import { notFound } from 'next/navigation';
 import { TeamEditor } from '@/components/admin/team-editor';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { TeamMemberRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchTeamMember(id: string): Promise<TeamMemberRow | null> {
-  const client = getActiveServerClient();
-  if (!client) return null;
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -29,6 +28,7 @@ export default async function EditTeamMemberPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminOrRedirect(`/admin/team/${id}`);
   const member = await fetchTeamMember(id);
 
   if (!member) {

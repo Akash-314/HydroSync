@@ -1,14 +1,13 @@
 import * as React from 'react';
 import { notFound } from 'next/navigation';
 import { BlogEditor } from '@/components/admin/blog-editor';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { BlogPostRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchBlogPost(id: string): Promise<BlogPostRow | null> {
-  const client = getActiveServerClient();
-  if (!client) return null;
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -29,6 +28,7 @@ export default async function EditBlogPostPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  await requireAdminOrRedirect(`/admin/blog/${id}`);
   const post = await fetchBlogPost(id);
 
   if (!post) {

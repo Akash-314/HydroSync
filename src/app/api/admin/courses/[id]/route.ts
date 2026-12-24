@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
-import { COURSES_DATA as fallbackCourses } from '@/data/courses';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import {
+  syncCourseToTrainingProgram,
+  deleteSyncedTrainingProgram,
+} from '@/lib/supabase/services/training-sync';
+import type { CourseRow } from '@/lib/supabase/types';
+import {
+  toSlug,
+  optStr,
+  optNum,
+  optArr,
+  normalizeStatus,
+  validatePublishRequirements,
+} from '@/lib/cms/validators';
 
 export async function GET(
   req: NextRequest,
@@ -14,11 +25,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    const fallback = fallbackCourses.find((c) => c.id === id);
-    return NextResponse.json({ success: true, course: fallback || null });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
@@ -28,14 +35,12 @@ export async function GET(
       .single();
 
     if (error || !data) {
-      const fallback = fallbackCourses.find((c) => c.id === id);
-      return NextResponse.json({ success: true, course: fallback || null });
+      return NextResponse.json({ success: false, message: 'Course not found' }, { status: 404 });
     }
 
     return NextResponse.json({ success: true, course: data });
   } catch {
-    const fallback = fallbackCourses.find((c) => c.id === id);
-    return NextResponse.json({ success: true, course: fallback || null });
+    return NextResponse.json({ success: false, message: 'Error loading course' }, { status: 500 });
   }
 }
 
@@ -49,33 +54,53 @@ export async function PUT(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
+    const status = normalizeStatus(body.status, Boolean(body.is_published));
+    const valError = validatePublishRequirements('course', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
+
+    const title = optStr(body.title)!;
+    const slug = optStr(body.slug) || toSlug(title);
 
     const { data, error } = await client
       .from('courses')
       .update({
-        title: body.title,
-        slug: body.slug,
-        category: body.category,
-        level: body.level,
-        duration_weeks: Number(body.duration_weeks),
-        learning_mode: body.learning_mode,
-        price_inr: Number(body.price_inr),
-        short_description: body.short_description,
-        overview: body.overview,
-        syllabus: body.syllabus,
-        prerequisites: body.prerequisites,
-        hardware_tools: body.hardware_tools,
-        is_published: body.is_published,
+        title,
+        slug: slug.toLowerCase(),
+        category: optStr(body.category),
+        level: optStr(body.level),
+        duration_weeks: optNum(body.duration_weeks),
+        duration_label: optStr(body.duration_label),
+        learning_mode: optStr(body.learning_mode),
+        price_inr: optNum(body.price_inr),
+        discount_text: optStr(body.discount_text),
+        short_description: optStr(body.short_description),
+        overview: optStr(body.overview),
+        detailed_description: optStr(body.detailed_description),
+        cover_image_url: optStr(body.cover_image_url),
+        eligibility: optStr(body.eligibility),
+        syllabus: Array.isArray(body.syllabus) ? body.syllabus : [],
+        prerequisites: optArr(body.prerequisites),
+        learning_outcomes: optArr(body.learning_outcomes),
+        technologies: optArr(body.technologies),
+        hardware_tools: optArr(body.hardware_tools),
+        instructor_info: optStr(body.instructor_info),
+        certificate_info: optStr(body.certificate_info),
+        featured: Boolean(body.featured),
+        display_order: optNum(body.display_order) ?? 0,
+        seo_title: optStr(body.seo_title),
+        seo_description: optStr(body.seo_description),
+        status,
+        is_published: status === 'published',
+        updated_by: auth.adminUser.id,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', id)
+      .or(`id.eq.${id},slug.eq.${id}`)
       .select()
       .single();
 
@@ -83,8 +108,10 @@ export async function PUT(
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }
 
+    await syncCourseToTrainingProgram(client, data as CourseRow, auth.adminUser.id);
+
     revalidatePath('/courses');
-    revalidatePath(`/courses/${body.slug || ''}`);
+    revalidatePath(`/courses/${slug}`);
     revalidatePath('/');
 
     await logAdminActivity({
@@ -92,8 +119,8 @@ export async function PUT(
       adminEmail: auth.adminUser.email,
       action: 'update',
       entityType: 'course',
-      entityId: id,
-      details: { title: body.title },
+      entityId: data.id,
+      details: { title, status },
     });
 
     return NextResponse.json({ success: true, course: data });
@@ -113,19 +140,28 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
-    const { error } = await client.from('courses').delete().eq('id', id);
+    const { data: existingCourse } = await client
+      .from('courses')
+      .select('id, slug')
+      .or(`id.eq.${id},slug.eq.${id}`)
+      .maybeSingle();
 
+    if (existingCourse?.id) {
+      await deleteSyncedTrainingProgram(client, existingCourse.id);
+    }
+
+    const { error } = await client.from('courses').delete().or(`id.eq.${id},slug.eq.${id}`);
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }
 
     revalidatePath('/courses');
+    if (existingCourse?.slug) {
+      revalidatePath(`/courses/${existingCourse.slug}`);
+    }
     revalidatePath('/');
 
     await logAdminActivity({
@@ -142,4 +178,3 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-

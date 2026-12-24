@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
-import { INTERNSHIP_PROGRAMS as fallbackPrograms } from '@/data/internships';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import {
+  toSlug,
+  optStr,
+  optNum,
+  optArr,
+  optDate,
+  normalizeStatus,
+  validatePublishRequirements,
+} from '@/lib/cms/validators';
 
 export async function GET() {
   const auth = await verifyAdminSession();
@@ -10,24 +17,25 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: true, programs: fallbackPrograms });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const { data, error } = await client
       .from('internship_programs')
       .select('*')
-      .order('display_order', { ascending: true });
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: false });
 
-    if (error || !data || data.length === 0) {
-      return NextResponse.json({ success: true, programs: fallbackPrograms });
+    if (error) {
+      return NextResponse.json({ success: false, message: error.message }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, programs: data });
-  } catch {
-    return NextResponse.json({ success: true, programs: fallbackPrograms });
+    return NextResponse.json({ success: true, programs: data || [] });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { success: false, message: err instanceof Error ? err.message : 'Server error' },
+      { status: 500 }
+    );
   }
 }
 
@@ -37,45 +45,51 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: auth.error || 'Forbidden' }, { status: 403 });
   }
 
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Database client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
-    const {
-      title,
-      slug,
-      domain,
-      duration,
-      mode,
-      short_description,
-      eligibility,
-      learning_outcomes,
-      hardware_exposure,
-      seats_available,
-      is_active,
-    } = body;
-
-    if (!title || !slug || !domain) {
-      return NextResponse.json({ success: false, message: 'Title, slug, and domain are required' }, { status: 400 });
+    const status = normalizeStatus(body.status, Boolean(body.is_active));
+    const valError = validatePublishRequirements('internship', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
     }
+
+    const title = optStr(body.title)!;
+    const slug = optStr(body.slug) || `${toSlug(title)}-${Date.now().toString(36)}`;
 
     const { data, error } = await client
       .from('internship_programs')
       .insert({
-        title: title.trim(),
-        slug: slug.trim().toLowerCase(),
-        domain: domain.trim(),
-        duration: duration || '4-8 Weeks',
-        mode: mode || 'Hybrid',
-        short_description: short_description || '',
-        eligibility: eligibility || 'Engineering / Polytechnic Students',
-        learning_outcomes: learning_outcomes || [],
-        hardware_exposure: hardware_exposure || [],
-        seats_available: Number(seats_available) || 30,
-        is_active: is_active ?? true,
+        title,
+        slug: slug.toLowerCase(),
+        category: optStr(body.category),
+        domain: optStr(body.domain),
+        cycle_id: optStr(body.cycle_id),
+        duration: optStr(body.duration),
+        mode: optStr(body.mode),
+        short_description: optStr(body.short_description),
+        detailed_description: optStr(body.detailed_description),
+        cover_image_url: optStr(body.cover_image_url),
+        eligibility: optStr(body.eligibility),
+        prerequisites: optArr(body.prerequisites),
+        benefits: optArr(body.benefits),
+        learning_outcomes: optArr(body.learning_outcomes),
+        hardware_package: optStr(body.hardware_package),
+        hardware_exposure: optArr(body.hardware_exposure),
+        technologies: optArr(body.technologies),
+        stipend_info: optStr(body.stipend_info),
+        seats_available: optNum(body.seats_available),
+        application_deadline: optDate(body.application_deadline),
+        applications_enabled: body.applications_enabled ?? true,
+        resume_required: Boolean(body.resume_required),
+        required_documents: optArr(body.required_documents),
+        custom_questions: Array.isArray(body.custom_questions) ? body.custom_questions : [],
+        display_order: optNum(body.display_order) ?? 0,
+        status,
+        is_active: status === 'published',
+        created_by: auth.adminUser.id,
+        updated_by: auth.adminUser.id,
       })
       .select()
       .single();
@@ -94,7 +108,7 @@ export async function POST(req: NextRequest) {
       action: 'create',
       entityType: 'internship_program',
       entityId: data.id,
-      details: { title, slug },
+      details: { title, slug, status },
     });
 
     return NextResponse.json({ success: true, program: data });

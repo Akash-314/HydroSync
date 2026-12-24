@@ -2,14 +2,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Users2, PlusCircle, Edit3, Linkedin, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { getAdminDbClient, requireAdminOrRedirect } from '@/lib/supabase/auth-guard';
 import type { TeamMemberRow } from '@/lib/supabase/types';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchAdminTeam(): Promise<TeamMemberRow[]> {
-  const client = getActiveServerClient();
-  if (!client) return [];
+  const client = await getAdminDbClient();
 
   try {
     const { data } = await client
@@ -24,6 +23,7 @@ async function fetchAdminTeam(): Promise<TeamMemberRow[]> {
 }
 
 export default async function AdminTeamPage() {
+  await requireAdminOrRedirect('/admin/team');
   const members = await fetchAdminTeam();
 
   return (
@@ -93,7 +93,7 @@ export default async function AdminTeamPage() {
                           href={m.linkedin_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-brand-primary hover:text-brand-secondary inline-flex items-center gap-1"
+                          className="text-theme-link hover:text-brand-secondary inline-flex items-center gap-1"
                         >
                           <Linkedin className="h-3.5 w-3.5" />
                           <span className="text-[11px]">Profile</span>

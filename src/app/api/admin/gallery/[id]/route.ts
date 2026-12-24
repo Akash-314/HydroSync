@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { verifyAdminSession, logAdminActivity } from '@/lib/supabase/auth-guard';
-import { getActiveServerClient } from '@/lib/supabase/server';
+import { verifyAdminSession, getAdminDbClient, logAdminActivity } from '@/lib/supabase/auth-guard';
+import { optStr, optNum, normalizeStatus, validatePublishRequirements } from '@/lib/cms/validators';
 
 export async function PUT(
   req: NextRequest,
@@ -13,23 +13,34 @@ export async function PUT(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
     const body = await req.json();
+    const status = normalizeStatus(body.status, Boolean(body.is_published));
+    const valError = validatePublishRequirements('gallery', status, body);
+    if (valError) {
+      return NextResponse.json({ success: false, message: valError }, { status: 400 });
+    }
+
+    const destinationUrl = optStr(body.destination_url);
 
     const { data, error } = await client
       .from('gallery_items')
       .update({
-        title: body.title,
-        category: body.category,
-        image_url: body.image_url,
-        caption: body.caption || null,
-        display_order: Number(body.display_order),
-        is_published: body.is_published,
+        title: optStr(body.title)!,
+        category: optStr(body.category),
+        image_url: optStr(body.image_url),
+        video_url: optStr(body.video_url),
+        destination_url: destinationUrl,
+        destination_type: destinationUrl ? 'google_drive' : 'none',
+        destination_label: optStr(body.destination_label),
+        caption: optStr(body.caption),
+        alt_text: optStr(body.alt_text),
+        display_order: optNum(body.display_order) ?? 0,
+        status,
+        is_published: status === 'published',
+        updated_by: auth.adminUser.id,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
@@ -42,10 +53,11 @@ export async function PUT(
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'update',
       resourceType: 'gallery_item',
       resourceId: data.id,
-      details: { title: data.title },
+      details: { title: data.title, status },
     });
 
     try {
@@ -69,16 +81,10 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const client = getActiveServerClient();
-  if (!client) {
-    return NextResponse.json({ success: false, message: 'Client unavailable' }, { status: 500 });
-  }
+  const client = await getAdminDbClient();
 
   try {
-    const { error } = await client
-      .from('gallery_items')
-      .delete()
-      .eq('id', id);
+    const { error } = await client.from('gallery_items').delete().eq('id', id);
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });
@@ -86,6 +92,7 @@ export async function DELETE(
 
     await logAdminActivity({
       adminId: auth.adminUser.id,
+      adminEmail: auth.adminUser.email,
       action: 'delete',
       resourceType: 'gallery_item',
       resourceId: id,
@@ -101,4 +108,3 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
-
