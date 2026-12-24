@@ -37,7 +37,7 @@ export default function AdminSettingsPage() {
   const [workingHours, setWorkingHours] = React.useState('Monday - Saturday: 9:00 AM - 6:30 PM IST');
 
   // Socials
-  const [linkedin, setLinkedin] = React.useState('https://lnkd.in/p/gcuep5nc');
+  const [linkedin, setLinkedin] = React.useState('https://www.linkedin.com/company/hydrosync-innovations-llp/');
   const [youtube, setYoutube] = React.useState('https://youtube.com/@hydrosyncinnovations');
   const [instagram, setInstagram] = React.useState('https://instagram.com/hydrosyncinnovations');
   const [facebook, setFacebook] = React.useState('https://facebook.com/hydrosyncinnovations');

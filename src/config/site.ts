@@ -19,7 +19,7 @@ export const siteConfig = {
     facebook: 'https://facebook.com/hydrosyncinnovations',
     instagram: 'https://instagram.com/hydrosyncinnovations',
     youtube: 'https://youtube.com/@hydrosyncinnovations',
-    linkedin: 'https://lnkd.in/p/gcuep5nc',
+    linkedin: 'https://www.linkedin.com/company/hydrosync-innovations-llp/',
   },
   mainNav: [
     { label: 'Home', href: '/' },
